@@ -1,11 +1,11 @@
 # ~/.config/starship.toml
-# Catppuccin Mocha Aesthetic High-Contrast Prompt with Nerd Icons
+# Tokyo Night Storm Aesthetic Prompt with Nerd Icons
 
 add_newline = false
 scan_timeout = 10
 command_timeout = 500
 
-format = """[╭──](bold #89b4fa) ($username$hostname )$directory([─ ](bold #89b4fa)$git_branch)($git_status)$status
+format = """[╭──](bold #7aa2f7) ($username$hostname )$directory([─ ](bold #7aa2f7)$git_branch)($git_status)$status
 $character"""
 
 right_format = """$python$nodejs$cmd_duration"""
@@ -13,20 +13,20 @@ right_format = """$python$nodejs$cmd_duration"""
 # ── Smart Context (SSH & Root) ───────────────────────────────
 [username]
 show_always = false
-style_user = "bold #b4befe"
-style_root = "bold #f38ba8"
+style_user = "bold #bb9af7"
+style_root = "bold #f7768e"
 format = "[$user]($style)"
 
 [hostname]
 ssh_only = true
 format = "[@$hostname]($style)"
-style = "bold #a6adc8"
+style = "bold #a9b1d6"
 
 # ── OS Icon ───────────────────────────────────────────────────
 [os]
 disabled = true
 format = "[$symbol ]($style)"
-style = "bold #cba6f7"
+style = "bold #bb9af7"
 
 [os.symbols]
 Arch = "󰣇"
@@ -40,19 +40,19 @@ Linux = "󰌽"
 
 # ── Full Path Directory ──────────────────────────────────────
 [directory]
-style = "bold #89b4fa"
+style = "bold #7aa2f7"
 format = "[󰉋 $path]($style) "
 truncation_length = 0
 truncate_to_repo = false
 
 # ── Git Integration ──────────────────────────────────────────
 [git_branch]
-style = "bold #f5c2e7"
+style = "bold #bb9af7"
 format = '[\(󰘬 $branch\)]($style) '
 symbol = "󰘬 "
 
 [git_status]
-style = "bold #f9e2af"
+style = "bold #e0af68"
 format = '([\[$all_status$ahead_behind\]]($style) )'
 conflicted = "~"
 ahead = "⇡${count}"
@@ -70,39 +70,39 @@ deleted = "✘"
 [python]
 symbol = "󰌠 "
 format = "[${symbol}${version}]($style) "
-style = "bold #f9e2af"
+style = "bold #e0af68"
 detect_files = ["requirements.txt", "pyproject.toml", ".python-version", "setup.py"]
 
 [nodejs]
 symbol = "󰎙 "
 format = "[${symbol}${version}]($style) "
-style = "bold #a6e3a1"
+style = "bold #9ece6a"
 detect_files = ["package.json", ".nvmrc", ".node-version"]
 
 # ── Right Side: Duration & Time ───────────────────────────────
 [cmd_duration]
 min_time = 1000
 show_milliseconds = false
-style = "bold #f9e2af"
+style = "bold #e0af68"
 format = "[󱎫 $duration]($style) "
 
 [time]
 disabled = true
 format = "[󱑒 $time]($style)"
-style = "bold #a6adc8"
+style = "bold #a9b1d6"
 time_format = "%H:%M"
 
 [status]
 disabled = false
 format = "[$symbol$status]($style) "
 symbol = "✘ "
-style = "bold #f38ba8"
+style = "bold #f7768e"
 
 # ── Prompt Character ─────────────────────────────────────────
 [character]
-success_symbol = "[╰─>](bold #89b4fa) "
-error_symbol   = "[╰─>](bold #f38ba8) "
-vimcmd_symbol  = "[╰─❮](bold #94e2d5) "
+success_symbol = "[╰─❯](bold #7aa2f7) "
+error_symbol   = "[╰─❯](bold #f7768e) "
+vimcmd_symbol  = "[╰─❮](bold #73daca) "
 
 [line_break]
 disabled = false
