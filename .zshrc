@@ -339,7 +339,18 @@ fi
 
 # Fastfetch
 alias ff='command fastfetch'
-alias ffw='command fastfetch --watch 1'
+ffw() {
+    local _ff_bin
+    _ff_bin=$(whence -p fastfetch 2>/dev/null) || return 127
+    if [[ -n "${KITTY_LISTEN_ON:-}" ]] && command -v kitten >/dev/null 2>&1; then
+        kitten @ launch --type=window --location=vsplit --keep-focus \
+            --title "Fastfetch animation" --cwd=current \
+            "$_ff_bin" --dynamic-interval 100 "$@" >/dev/null
+    else
+        # Fallback for terminals without Kitty remote control.
+        "$_ff_bin" --dynamic-interval 100 "$@"
+    fi
+}
 
 # cmatrix — force green color to match kitty palette
 alias cmatrix='cmatrix -C green'
@@ -674,7 +685,7 @@ export PATH="$HOME/.local/bin:$PATH"
 if [[ -o interactive ]] && [[ -t 1 ]] && command -v fastfetch >/dev/null 2>&1; then
     # Skip running inside tmux sessions to avoid cluttering split panes
     if [[ -z "$TMUX" ]]; then
-        # Adaptive layout: use compact logo or hide logo on narrow split terminals
+        # Keep the startup summary static; use `ffw` for the independent animation pane.
         local _cols=$(tput cols 2>/dev/null || echo 100)
         if (( _cols < 70 )); then
             command fastfetch --logo none
