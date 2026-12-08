@@ -4,7 +4,7 @@ Install the complete setup by running `./install.sh` from this directory. It che
 
 ## Kitty
 
-The terminal background features transparent rendering (0.92 opacity with 20 blur), including cmatrix's themed background cells, a floating rounded pill tab bar, animated cursor trails, and Fantasque Sans Mono Nerd Font Mono at 15 pt (with modern font alternatives commented in `kitty.conf`). The color palette follows Catppuccin Mocha, with mauve tab accents. Starship uses a right-facing arrow for both successful and failed commands. Adjust opacity on the fly using `Ctrl+Shift+A` then `M` (increase), `L` (decrease), `D` (default), or `1` (solid).
+The terminal background features transparent rendering (`0.85` opacity with `20` blur), including cmatrix's themed background cells, a floating rounded pill tab bar, animated cursor trails, and `JetBrainsMono Nerd Font Mono` at `13 pt` (with modern font alternatives commented in `kitty.conf` and Fantasque Nerd Font bundled). The color palette follows **Tokyo Night Storm**, with sapphire blue and purple accents. Starship uses a right-facing arrow for both successful and failed commands. Adjust opacity on the fly using `Ctrl+Shift+A` then `M` (increase), `L` (decrease), `D` (default), or `1` (solid).
 
 | Shortcut | Action |
 | --- | --- |
@@ -33,12 +33,12 @@ The terminal background features transparent rendering (0.92 opacity with 20 blu
 * **Neovim Scrollback Pager**: Press `Ctrl+Shift+S` to dump terminal history directly into Neovim with full colors, search (`/`), and visual selection (`q` exits).
 * **Smart Tab Bar Visibility**: Change `tab_bar_min_tabs 1` (always-on dock) to `2` in `~/.config/kitty/kitty.conf` to auto-hide the pill bar until a second tab is created.
 * **Seamless Remote SSH (`kssh`)**: Use `kssh user@host` (or `kitten ssh`) to automatically sync Kitty terminfo and enable clipboard forwarding on remote machines.
-* **Independent Fastfetch animation (`ffw`)**: Opens the rotating Arch ASCII logo in a separate Kitty split while keeping keyboard focus in your current shell. Switch to the animation pane and press `Ctrl+C` to close it.
+* **Independent Fastfetch animation (`ffw`)**: Opens the rotating distro ASCII logo (`--logo auto`) in a separate Kitty split while keeping keyboard focus in your current shell. Switch to the animation pane and press `Ctrl+C` to close it.
 * **Inline Image & Media Rendering**: Use `icat <image>` or `img <image>` to render high-res images directly in the terminal, or click any image link to preview in an overlay.
 
 ## Helix Editor (`hx`)
 
-Helix is pre-configured with native **transparent background rendering** matching Kitty's 0.92 opacity, relative line numbers, git gutter diffs, and enhanced ergonomics:
+Helix is pre-configured with native **transparent background rendering** matching Kitty's transparent background, relative line numbers, git gutter diffs, and enhanced ergonomics:
 
 | Shortcut | Action |
 | --- | --- |

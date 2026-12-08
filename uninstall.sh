@@ -141,7 +141,7 @@ main() {
     fi
 
     if ! "$AUTO_YES"; then
-        [[ -t 0 ]] || { fail "Uninstall needs confirmation. Run it in a terminal or pass --yes."; }
+        [[ -t 0 ]] || { fail "Uninstall needs confirmation. Run it in a terminal or pass --yes."; exit 1; }
         printf "\n"
         read -r -p "$(printf "${c_yellow}Remove setup configuration files? [y/N]: ${c_reset}")" confirm
         if [[ ! "$confirm" =~ ^[Yy]$ ]]; then
@@ -170,6 +170,7 @@ main() {
 
     # Fastfetch
     remove_managed_file "$SCRIPT_DIR/fastfetch/config.jsonc" "$TARGET_HOME/.config/fastfetch/config.jsonc" "Fastfetch config"
+    remove_managed_file "$SCRIPT_DIR/fastfetch/arch.png" "$TARGET_HOME/.config/fastfetch/arch.png" "Fastfetch emblem"
 
     # CLI Helper binaries
     if [[ -d "$SCRIPT_DIR/bin" ]]; then

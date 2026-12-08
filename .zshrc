@@ -1,5 +1,5 @@
 # ~/.zshrc
-# Zsh Configuration — Catppuccin Mocha Theme & Modern CLI Integration
+# Zsh Configuration — Tokyo Night Storm Theme & Modern CLI Integration
 
 # Force terminal colors even when the desktop session exports NO_COLOR=1.
 unset NO_COLOR
@@ -15,22 +15,22 @@ setopt AUTO_CD              # Type directory name to cd into it
 setopt INTERACTIVE_COMMENTS # Allow inline #comments in shell
 unsetopt BEEP
 
-# ── 3. COLORS & EXPORTS (Catppuccin Mocha) ───────────────
+# ── 3. COLORS & EXPORTS (Tokyo Night Storm) ───────────────
 autoload -U colors && colors
 
-# LS_COLORS categorized styling (Catppuccin Mocha)
-c_dir="1;38;2;137;180;250"      # bold blue — directories
-c_exec="1;38;2;166;227;161"     # bold green — executables
-c_link="1;38;2;148;226;213"       # bold teal — symlinks
-c_image="38;2;245;194;231"      # pink — images
-c_video="38;2;250;179;135"      # peach — video
-c_audio="38;2;249;226;175"      # yellow — audio
-c_doc="38;2;243;139;168"        # red — documents
-c_archive="1;38;2;203;166;247"  # bold mauve — archives
-c_code="38;2;137;180;250"       # blue — source code
-c_config="38;2;148;226;213"     # teal — config/data
-c_lock="38;2;108;112;134"       # muted gray — lockfiles
-c_build="38;2;203;166;247"      # mauve — build artifacts
+# LS_COLORS categorized styling (Tokyo Night Storm)
+c_dir="1;38;2;122;162;247"      # bold blue — directories
+c_exec="1;38;2;158;206;106"     # bold green — executables
+c_link="1;38;2;115;218;202"     # bold teal — symlinks
+c_image="38;2;187;154;247"      # purple — images
+c_video="38;2;255;158;100"      # orange — video
+c_audio="38;2;224;175;104"      # amber — audio
+c_doc="38;2;247;118;142"        # coral red — documents
+c_archive="1;38;2;187;154;247"  # bold purple — archives
+c_code="38;2;125;207;255"       # cyan — source code
+c_config="38;2;115;218;202"     # teal — config/data
+c_lock="38;2;86;95;137"         # muted slate — lockfiles
+c_build="38;2;187;154;247"      # purple — build artifacts
 
 _ls_colors="di=${c_dir}:ex=${c_exec}:ln=${c_link}"
 _ls_colors+=":*.jpg=${c_image}:*.jpeg=${c_image}:*.png=${c_image}:*.gif=${c_image}:*.bmp=${c_image}:*.svg=${c_image}:*.webp=${c_image}:*.ico=${c_image}:*.tiff=${c_image}"
@@ -45,20 +45,20 @@ _ls_colors+=":*.o=${c_build}:*.so=${c_build}:*.dylib=${c_build}:*.dll=${c_build}
 export LS_COLORS="$_ls_colors"
 unset _ls_colors
 
-# Eza colors configuration (Catppuccin Mocha)
-export EZA_COLORS="da=38;2;108;112;134:ur=38;2;243;139;168:uw=38;2;250;179;135:ux=1;38;2;166;227;161:ue=1;38;2;166;227;161:gr=38;2;203;166;247:gw=38;2;250;179;135:gx=38;2;166;227;161:tr=38;2;203;166;247:tw=38;2;250;179;135:tx=38;2;166;227;161:sn=38;2;148;226;213:sb=38;2;137;180;250:df=38;2;203;166;247:ds=1;38;2;137;180;250"
+# Eza colors configuration (Tokyo Night Storm)
+export EZA_COLORS="da=38;2;86;95;137:ur=38;2;247;118;142:uw=38;2;255;158;100:ux=1;38;2;158;206;106:ue=1;38;2;158;206;106:gr=38;2;187;154;247:gw=38;2;255;158;100:gx=38;2;158;206;106:tr=38;2;187;154;247:tw=38;2;255;158;100:tx=38;2;158;206;106:sn=38;2;115;218;202:sb=38;2;122;162;247:df=38;2;187;154;247:ds=1;38;2;122;162;247"
 
 # Bat (modern cat) & Pager theme — theme set via ~/.config/bat/config
 export BAT_PAGER="less -RF"
 
-# Colored man pages via less termcap — Catppuccin Mocha palette
-export LESS_TERMCAP_mb=$'\e[1;38;2;243;139;168m'        # begin blinking    → coral
-export LESS_TERMCAP_md=$'\e[1;38;2;148;226;213m'        # begin bold        → aqua
+# Colored man pages via less termcap — Tokyo Night Storm palette
+export LESS_TERMCAP_mb=$'\e[1;38;2;247;118;142m'        # begin blinking    → coral
+export LESS_TERMCAP_md=$'\e[1;38;2;125;207;255m'        # begin bold        → cyan
 export LESS_TERMCAP_me=$'\e[0m'                         # end mode
 export LESS_TERMCAP_se=$'\e[0m'                         # end standout-mode
-export LESS_TERMCAP_so=$'\e[38;2;17;17;27;48;2;203;166;247m' # standout bar   → gold bg
+export LESS_TERMCAP_so=$'\e[38;2;26;27;38;48;2;122;162;247m' # standout bar   → blue bg
 export LESS_TERMCAP_ue=$'\e[0m'                         # end underline
-export LESS_TERMCAP_us=$'\e[4;38;2;203;166;247m'        # underline         → purple
+export LESS_TERMCAP_us=$'\e[4;38;2;187;154;247m'        # underline         → purple
 
 # ── 4. COMPLETION SYSTEM (FAST CACHED & CASE-INSENSITIVE) ───
 # Extra completions for common tools (docker, cargo, nix, etc.)
@@ -88,21 +88,27 @@ setopt AUTO_CD
 
 # Case-insensitive cd helper fallback for Linux case-sensitive filesystems
 cd() {
-    if [ "$#" -eq 0 ]; then
+    if [[ "$#" -eq 0 ]]; then
         builtin cd
         return
     fi
-    if builtin cd "$1" 2>/dev/null; then
+    if [[ "$#" -gt 1 || "$1" == -* ]]; then
+        builtin cd "$@"
+        return
+    fi
+    if builtin cd -- "$1" 2>/dev/null; then
         return 0
     fi
-    # Search case-insensitively for the matching directory in current dir
-    local match
-    match=$(find . -maxdepth 1 -iname "$1" -type d 2>/dev/null | head -n 1)
-    if [ -n "$match" ]; then
-        builtin cd "$match"
-    else
-        builtin cd "$1"
+    # Case-insensitive fallback for single-segment relative directory names
+    if [[ "$1" != */* ]]; then
+        local match
+        match=$(find . -maxdepth 1 -type d -iname "$1" 2>/dev/null | head -n 1)
+        if [[ -n "$match" ]]; then
+            builtin cd -- "$match"
+            return
+        fi
     fi
+    builtin cd -- "$1"
 }
 
 
@@ -215,7 +221,7 @@ for _p in ~/.zsh/fzf-tab/fzf-tab.plugin.zsh \
         zstyle ':completion:*:warnings' format '%F{#f38ba8}No matches for: %d%f'
         zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --icons --color=always $realpath 2>/dev/null'
         zstyle ':fzf-tab:*' switch-group '<' '>'
-        zstyle ':fzf-tab:*' fzf-flags --color=fg:#ffffff,bg:-1,hl:#f9e2af,fg+:#ffffff,bg+:#313244,hl+:#a6e3a1,pointer:#cba6f7,prompt:#a6e3a1,border:#89b4fa
+        zstyle ':fzf-tab:*' fzf-flags --color=fg:#c0caf5,bg:-1,hl:#e0af68,fg+:#c0caf5,bg+:#292e42,hl+:#9ece6a,pointer:#bb9af7,prompt:#9ece6a,border:#7aa2f7
         break
     fi
 done

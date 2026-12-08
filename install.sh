@@ -158,7 +158,7 @@ export PATH="$USER_BIN:$PATH"
 
 info "Checking packages via $PM package manager"
 if [[ "$PM" == "pacman" ]]; then
-    packages=(kitty zsh fzf zoxide fontconfig curl git bat eza ripgrep fd btop tealdeer git-delta cmatrix neovim helix gcc make tar unzip fastfetch tmux lazygit starship)
+    packages=(kitty zsh fzf zoxide fontconfig curl git bat eza ripgrep fd btop tealdeer git-delta cmatrix neovim helix gcc make tar unzip fastfetch tmux lazygit starship ttf-jetbrains-mono-nerd)
     missing_packages=()
     for pkg in "${packages[@]}"; do
         if ! pacman -Q "$pkg" >/dev/null 2>&1; then
@@ -243,6 +243,20 @@ if [[ -d "$font_src" ]]; then
     as_user fc-cache -f "$TARGET_HOME/.local/share/fonts" >/dev/null
 fi
 
+if ! as_user fc-list : family 2>/dev/null | grep -qi "JetBrainsMono Nerd Font"; then
+    if confirm_action "Install JetBrainsMono Nerd Font to $TARGET_HOME/.local/share/fonts?" true; then
+        info "Installing JetBrainsMono Nerd Font"
+        jb_dst="$TARGET_HOME/.local/share/fonts/JetBrainsMonoNerdFont"
+        as_user mkdir -p "$jb_dst"
+        if as_user bash -c 'curl -fsSL https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz | tar -xJ -C "$1"' _ "$jb_dst"; then
+            as_user fc-cache -f "$TARGET_HOME/.local/share/fonts" >/dev/null
+            success "JetBrainsMono Nerd Font installed."
+        else
+            warn "Could not download JetBrainsMono Nerd Font; Kitty will fall back to another font."
+        fi
+    fi
+fi
+
 info "Installing Zsh plugins"
 plugins=(
     "zsh-autosuggestions https://github.com/zsh-users/zsh-autosuggestions"
@@ -280,6 +294,7 @@ deploy "$SCRIPT_DIR/.bash_profile" "$TARGET_HOME/.bash_profile"
 deploy "$SCRIPT_DIR/.gitconfig" "$TARGET_HOME/.gitconfig"
 deploy "$SCRIPT_DIR/.tmux.conf" "$TARGET_HOME/.tmux.conf"
 deploy "$SCRIPT_DIR/fastfetch/config.jsonc" "$TARGET_HOME/.config/fastfetch/config.jsonc"
+deploy "$SCRIPT_DIR/fastfetch/arch.png" "$TARGET_HOME/.config/fastfetch/arch.png"
 
 if [[ -d "$SCRIPT_DIR/btop" ]]; then
     while IFS= read -r -d '' file; do

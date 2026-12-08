@@ -159,6 +159,15 @@ def draw_tab(
     badge = INDEX_BADGES[index - 1] if 1 <= index <= len(INDEX_BADGES) else str(index)
     content = get_tab_title(tab)
 
+    if max_tab_length > 0:
+        spacer_len = 0 if is_last else 2
+        overhead = 1 + len(badge) + 2 + 1 + spacer_len
+        available = max_tab_length - overhead
+        if available <= 0:
+            content = ''
+        elif len(content) > available:
+            content = (content[:available - 1] + '…') if available > 1 else content[:1]
+
     # Left rounded cap () with 0 background for seamless transparency
     screen.cursor.bg = 0
     screen.cursor.fg = bg

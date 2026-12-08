@@ -1,71 +1,108 @@
-// Catppuccin Mocha Clean Horizontal Fastfetch
+// Tokyo Night Storm Curved Box Fastfetch
 {
   "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
   "logo": {
-    "type": "none"
+    "type": "kitty",
+    "source": "~/.config/fastfetch/arch.png",
+    "height": 11,
+    "padding": {
+      "top": 1,
+      "left": 0,
+      "right": 2
+    }
   },
   "display": {
-    "separator": "   "
+    "separator": "",
+    "bar": {
+      "char": {
+        "elapsed": "━",
+        "total": "─"
+      },
+      "border": {
+        "left": "",
+        "right": ""
+      },
+      "color": {
+        "elapsed": "38;2;122;162;247",
+        "total": "38;2;65;72;104"
+      },
+      "width": 12
+    },
+    "constants": [
+      // Draw right border at fixed width (62 spaces + │) then move cursor back 63 columns
+      "\u001b[38;2;122;162;247m                                                              │\u001b[63D\u001b[39m"
+    ]
   },
   "modules": [
     {
+      "type": "custom",
+      "format": "{#38;2;122;162;247}╭────────────────────────────────────────────────────────────────────────╮"
+    },
+    {
       "type": "command",
-      "key": "  󰣇 SYS ",
-      "keyColor": "38;2;203;166;247",
-      "text": "distro=$(. /etc/os-release 2>/dev/null && echo \"$PRETTY_NAME\" || uname -s); arch=$(uname -m); kernel=$(uname -r); upt=$(uptime -p 2>/dev/null | sed 's/^up //' || uptime | awk '{print $3}' | tr -d ','); echo \"$distro $arch · Linux $kernel · $upt\""
+      "key": "{#38;2;122;162;247}│  {#38;2;187;154;247}󰣇 SYS   ",
+      "text": "distro=$(. /etc/os-release 2>/dev/null && echo \"$PRETTY_NAME\" || uname -s); arch=$(uname -m); kernel=$(uname -r); upt=$(uptime -p 2>/dev/null | sed 's/^up //' || uptime | awk '{print $3}' | tr -d ','); printf \"%s %s \\033[38;2;86;95;137m· Linux %s · %s\\033[39m\\n\" \"$distro\" \"$arch\" \"$kernel\" \"$upt\"",
+      "format": "{$1}{result}"
     },
     {
       "type": "custom",
-      "format": "  {#38;2;108;112;134}─────────────────────────────────────────────────────────────"
+      "format": "{#38;2;122;162;247}├────────────────────────────────────────────────────────────────────────┤"
     },
     {
       "type": "cpu",
-      "key": "  󰻠 CPU ",
-      "keyColor": "38;2;137;180;250"
+      "key": "{#38;2;122;162;247}│  {#38;2;122;162;247}󰻠 CPU   ",
+      "format": "{$1}{name} {#38;2;86;95;137}({cores-logical}) @ {freq-max}"
     },
     {
       "type": "gpu",
-      "key": "  󰢮 GPU ",
-      "keyColor": "38;2;166;227;161",
-      "detectionMethod": "pci"
+      "key": "{#38;2;122;162;247}│  {#38;2;158;206;106}󰢮 GPU   ",
+      "detectionMethod": "pci",
+      "format": "{$1}{name} {#38;2;86;95;137}[{type}]"
     },
     {
       "type": "memory",
-      "key": "  󰍛 RAM ",
-      "keyColor": "38;2;245;194;231",
+      "key": "{#38;2;122;162;247}│  {#38;2;247;118;142}󰍛 RAM   ",
       "percent": {
         "type": 3
-      }
+      },
+      "format": "{$1}{percentage-bar} {used} {#38;2;86;95;137}/ {total} ({percentage})"
     },
     {
       "type": "disk",
-      "key": "  󰋊 DISK",
-      "keyColor": "38;2;249;226;175",
+      "key": "{#38;2;122;162;247}│  {#38;2;224;175;104}󰋊 DISK  ",
       "folders": "/",
       "percent": {
         "type": 3
-      }
+      },
+      "format": "{$1}{size-percentage-bar} {size-used} {#38;2;86;95;137}/ {size-total} ({size-percentage}) · {filesystem}"
+    },
+    {
+      "type": "custom",
+      "format": "{#38;2;122;162;247}├────────────────────────────────────────────────────────────────────────┤"
     },
     {
       "type": "display",
-      "key": "  󰍹 RES ",
-      "keyColor": "38;2;148;226;213",
-      "compactType": "original"
+      "key": "{#38;2;122;162;247}│  {#38;2;115;218;202}󰍹 RES   ",
+      "format": "{$1}{width}x{height} {#38;2;86;95;137}@ {refresh-rate}Hz"
     },
     {
       "type": "wm",
-      "key": "  󰖲 WM  ",
-      "keyColor": "38;2;180;190;254"
+      "key": "{#38;2;122;162;247}│  {#38;2;125;207;255}󰖲 WM    ",
+      "format": "{$1}{pretty-name} {#38;2;86;95;137}({protocol-name})"
     },
     {
       "type": "packages",
-      "key": "  󰏗 PKGS",
-      "keyColor": "38;2;250;179;135"
+      "key": "{#38;2;122;162;247}│  {#38;2;255;158;100}󰏗 PKGS  ",
+      "format": "{$1}{all} {#38;2;86;95;137}(pacman)"
     },
     {
       "type": "colors",
-      "key": "  󰏘 PAL ",
+      "key": "{#38;2;122;162;247}│  {#38;2;187;154;247}󰏘 PAL   {$1}",
       "symbol": "circle"
+    },
+    {
+      "type": "custom",
+      "format": "{#38;2;122;162;247}╰────────────────────────────────────────────────────────────────────────╯"
     }
   ]
 }

@@ -1,6 +1,6 @@
 # Kitty setup
 
-A terminal setup with Kitty, Zsh, Starship, Neovim, and useful command-line tools for Arch Linux and Fedora. Kitty uses a translucent background with blur, a right-facing Starship prompt arrow, and the bundled Fantasque Nerd Font.
+A terminal setup with Kitty, Zsh, Starship, Neovim, and useful command-line tools for Arch Linux and Fedora. Kitty uses a translucent Tokyo Night Storm background (`0.85` opacity with blur), a right-facing Starship prompt arrow, and JetBrainsMono Nerd Font Mono (with the bundled Fantasque Nerd Font also deployed).
 
 ## Install
 
