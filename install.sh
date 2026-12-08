@@ -291,7 +291,22 @@ deploy "$SCRIPT_DIR/terminal.conf" "$TARGET_HOME/.config/environment.d/terminal.
 deploy "$SCRIPT_DIR/.zshrc" "$TARGET_HOME/.zshrc"
 deploy "$SCRIPT_DIR/.bashrc" "$TARGET_HOME/.bashrc"
 deploy "$SCRIPT_DIR/.bash_profile" "$TARGET_HOME/.bash_profile"
-deploy "$SCRIPT_DIR/.gitconfig" "$TARGET_HOME/.gitconfig"
+
+# Deploy git/delta settings to a separate file and include it so ~/.gitconfig
+# (user.name, user.email, aliases, etc.) is never overwritten.
+if [[ -f "$SCRIPT_DIR/.gitconfig" ]]; then
+    git_include_target="$TARGET_HOME/.config/git/kitty-setup.gitconfig"
+    git_include_path="~/.config/git/kitty-setup.gitconfig"
+    user_gitconfig="$TARGET_HOME/.gitconfig"
+    deploy "$SCRIPT_DIR/.gitconfig" "$git_include_target"
+    if [[ -L "$user_gitconfig" ]]; then
+        warn "Keeping existing symlink: $user_gitconfig (add [include] path = $git_include_path manually if needed)"
+    elif ! as_user git config --file "$user_gitconfig" --get-all include.path 2>/dev/null | grep -qxF "$git_include_path"; then
+        as_user git config --file "$user_gitconfig" --add include.path "$git_include_path"
+        info "Linked delta config in $user_gitconfig"
+    fi
+fi
+
 deploy "$SCRIPT_DIR/.tmux.conf" "$TARGET_HOME/.tmux.conf"
 deploy "$SCRIPT_DIR/fastfetch/config.jsonc" "$TARGET_HOME/.config/fastfetch/config.jsonc"
 deploy "$SCRIPT_DIR/fastfetch/arch.png" "$TARGET_HOME/.config/fastfetch/arch.png"

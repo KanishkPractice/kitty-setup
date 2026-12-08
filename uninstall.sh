@@ -165,7 +165,10 @@ main() {
     remove_managed_file "$SCRIPT_DIR/.zshrc" "$TARGET_HOME/.zshrc" "Zsh rc"
     remove_managed_file "$SCRIPT_DIR/.bashrc" "$TARGET_HOME/.bashrc" "Bash rc"
     remove_managed_file "$SCRIPT_DIR/.bash_profile" "$TARGET_HOME/.bash_profile" "Bash profile"
-    remove_managed_file "$SCRIPT_DIR/.gitconfig" "$TARGET_HOME/.gitconfig" "Git config"
+    remove_managed_file "$SCRIPT_DIR/.gitconfig" "$TARGET_HOME/.config/git/kitty-setup.gitconfig" "Git delta config"
+    if [[ -f "$TARGET_HOME/.gitconfig" && ! -L "$TARGET_HOME/.gitconfig" ]]; then
+        run_as_user git config --file "$TARGET_HOME/.gitconfig" --unset-all include.path '^~/.config/git/kitty-setup\.gitconfig$' 2>/dev/null || true
+    fi
     remove_managed_file "$SCRIPT_DIR/.tmux.conf" "$TARGET_HOME/.tmux.conf" "Tmux config"
 
     # Fastfetch
