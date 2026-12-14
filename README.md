@@ -20,6 +20,10 @@ To run without interactive prompts, pass the `-y` or `--yes` flag (`./install.sh
 
 Use `Ctrl+Shift+A` followed by `M` or `L` to adjust background opacity on the fly.
 
+## System updates
+
+The installer deploys `bin/update` to `~/.local/bin/update`. On Arch Linux, run `update` to open the interactive system maintenance menu. Use `update --help` for options such as `--full`, `--selective`, `--clean`, `--list`, `--mirrors`, and `--dry-run`. The command supports configuration in `~/.config/update-system.conf`.
+
 ## Restore or remove
 
 To restore files from the most recent install backup:

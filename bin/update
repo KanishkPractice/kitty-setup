@@ -1,0 +1,1539 @@
+#!/usr/bin/env bash
+# update - Interactive & Scriptable System Update & Maintenance Tool for Arch Linux
+set -uo pipefail
+
+# Defaults (can be overridden in ~/.config/update-system.conf)
+AUR_HELPER="${AUR_HELPER:-}"
+PACCACHE_KEEP="${PACCACHE_KEEP:-2}"
+JOURNAL_VACUUM_TIME="${JOURNAL_VACUUM_TIME:-2w}"
+JOURNAL_VACUUM_SIZE="${JOURNAL_VACUUM_SIZE:-200M}"
+MIN_BOOT_MB="${MIN_BOOT_MB:-100}"
+MIN_ROOT_MB="${MIN_ROOT_MB:-2048}"
+LOG_RETENTION="${LOG_RETENTION:-10}"
+ANIMATIONS="${ANIMATIONS:-true}"
+
+CONFIG_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/update-system.conf"
+if [ -f "$CONFIG_FILE" ]; then
+    # shellcheck source=/dev/null
+    source "$CONFIG_FILE"
+fi
+
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/update-system"
+LOG_FILE=""
+AUTO_YES=false
+DRY_RUN=false
+FLATPAK_CLEANED=false
+SUDO_PID=""
+LOCK_FD=9
+LOCK_FILE="/tmp/update-system-${UID}.lock"
+LOCK_ACQUIRED=false
+RUN_START_TS=""
+STEP_START_TS=""
+STEP_TOTAL=0
+STEP_CUR=0
+HEADER_SHIMMERED=false
+
+declare -a STEP_NAMES=()
+declare -a STEP_STATUSES=()
+declare -a STEP_TIMES=()
+
+# ANSI Colors & Formatting
+BOLD='\033[1m'
+DIM='\033[2m'
+ITALIC='\033[3m'
+CYAN='\033[0;36m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+RED='\033[0;31m'
+MAGENTA='\033[0;35m'
+BLUE='\033[0;34m'
+WHITE='\033[1;37m'
+NC='\033[0m' # No Color
+HIDE_CURSOR='\033[?25l'
+SHOW_CURSOR='\033[?25h'
+CLEAR_LINE='\033[2K\r'
+
+# 24-bit Modern Dashboard Palette
+ACCENT='\033[38;2;23;147;209m'
+ACCENT_BG='\033[48;2;23;147;209m'
+MINT='\033[38;2;166;227;161m'
+LAVENDER='\033[38;2;180;190;254m'
+PEACH='\033[38;2;250;179;135m'
+MAUVE='\033[38;2;203;166;247m'
+ROSE='\033[38;2;243;139;168m'
+SLATE='\033[38;2;108;112;134m'
+RULE_CLR='\033[38;2;69;71;90m'
+ROW_BG='\033[48;2;49;50;68m'
+DARK_FG='\033[38;2;17;17;27m'
+
+# Box drawing constants
+BOX_W=66  # inner width of all boxes
+
+# Restore cursor on exit
+show_cursor_on_exit() { printf "${SHOW_CURSOR}"; }
+
+# ─── Animation Helpers ──────────────────────────────────────────
+
+# Keep animation effects in interactive terminals only. Set ANIMATIONS=false in
+# update-system.conf to disable them.
+animations_enabled() {
+    [[ "${ANIMATIONS:-true}" == "true" && -t 1 ]]
+}
+
+# Typewriter effect: prints text char by char
+typewrite() {
+    local text="$1" delay="${2:-0.012}"
+    local i
+    for (( i=0; i<${#text}; i++ )); do
+        printf '%s' "${text:$i:1}"
+        sleep "$delay"
+    done
+}
+
+# Format seconds into a compact human-readable duration (e.g. 1m 24s or 4s)
+format_duration() {
+    local secs="${1:-0}"
+    if (( secs >= 60 )); then
+        printf '%dm %ds' $(( secs / 60 )) $(( secs % 60 ))
+    else
+        printf '%ds' "$secs"
+    fi
+}
+
+# Spinner: runs a command with a color-cycling braille spinner and elapsed timer
+# Usage: spin "message" command [args...]
+spin() {
+    local msg="$1"; shift
+    local log_target="${LOG_FILE:-/dev/null}"
+
+    if ! animations_enabled; then
+        info "$msg"
+        "$@" >>"$log_target" 2>&1
+        return $?
+    fi
+
+    local frames=("⠋" "⠙" "⠹" "⠸" "⠼" "⠴" "⠦" "⠧" "⠇" "⠏")
+    local waves=("▰▱▱▱▱" "▱▰▱▱▱" "▱▱▰▱▱" "▱▱▱▰▱" "▱▱▱▱▰" "▱▱▱▰▱" "▱▱▰▱▱" "▱▰▱▱▱")
+    local colors=("$ACCENT" "$LAVENDER" "$MAUVE" "$MINT")
+    local i=0 w=0 c=0 start_ts elapsed
+    start_ts=$(date +%s)
+
+    printf "${HIDE_CURSOR}"
+    "$@" >>"$log_target" 2>&1 &
+    local pid=$!
+
+    while kill -0 "$pid" 2>/dev/null; do
+        elapsed=$(( $(date +%s) - start_ts ))
+        printf "${CLEAR_LINE}  ${colors[$c]}${frames[$i]}${NC} ${DIM}${msg}${NC} ${colors[$c]}${waves[$w]}${NC} ${SLATE}(%ss)${NC}" "$elapsed"
+        i=$(( (i + 1) % ${#frames[@]} ))
+        w=$(( (w + 1) % ${#waves[@]} ))
+        (( i % 3 == 0 )) && c=$(( (c + 1) % ${#colors[@]} ))
+        sleep 0.075
+    done
+    wait "$pid" 2>/dev/null
+    local rc=$?
+    printf "${CLEAR_LINE}${SHOW_CURSOR}"
+    return $rc
+}
+
+# Live-viewport spinner: streams command output to a temp file + LOG_FILE
+# and shows a 2-line animated spinner + latest output line, collapsing on exit.
+spin_live() {
+    local msg="$1"; shift
+    local log_target="${LOG_FILE:-/dev/null}"
+
+    if ! animations_enabled; then
+        info "$msg"
+        "$@" >>"$log_target" 2>&1
+        return $?
+    fi
+
+    local tmp_out
+    tmp_out=$(mktemp)
+    local frames=("⠋" "⠙" "⠹" "⠸" "⠼" "⠴" "⠦" "⠧" "⠇" "⠏")
+    local waves=("▰▱▱▱▱" "▱▰▱▱▱" "▱▱▰▱▱" "▱▱▱▰▱" "▱▱▱▱▰" "▱▱▱▰▱" "▱▱▰▱▱" "▱▰▱▱▱")
+    local colors=("$ACCENT" "$LAVENDER" "$MAUVE" "$MINT")
+    local i=0 w=0 c=0 start_ts elapsed last_line=""
+    start_ts=$(date +%s)
+
+    printf "${HIDE_CURSOR}\n\n"
+    "$@" >"$tmp_out" 2>&1 &
+    local pid=$!
+
+    while kill -0 "$pid" 2>/dev/null; do
+        elapsed=$(( $(date +%s) - start_ts ))
+        last_line=$(tr '\r' '\n' < "$tmp_out" 2>/dev/null | sed '/^[[:space:]]*$/d' | tail -n1 | sed 's/\x1b\[[0-9;]*m//g' | cut -c1-58)
+        printf "\033[2A"
+        printf "${CLEAR_LINE}  ${colors[$c]}${frames[$i]}${NC} ${DIM}${msg}${NC} ${colors[$c]}${waves[$w]}${NC} ${SLATE}(%ss)${NC}\n" "$elapsed"
+        printf "${CLEAR_LINE}  ${RULE_CLR}└─${NC} ${SLATE}%s${NC}\n" "${last_line:-running...}"
+        i=$(( (i + 1) % ${#frames[@]} ))
+        w=$(( (w + 1) % ${#waves[@]} ))
+        (( i % 3 == 0 )) && c=$(( (c + 1) % ${#colors[@]} ))
+        sleep 0.08
+    done
+    wait "$pid" 2>/dev/null
+    local rc=$?
+
+    cat "$tmp_out" >>"$log_target" 2>/dev/null || true
+    rm -f "$tmp_out"
+
+    printf "\033[2A${CLEAR_LINE}\n${CLEAR_LINE}\033[1A${SHOW_CURSOR}"
+    return $rc
+}
+
+# Progress bar: draws a fixed-width bar
+# Usage: progress_bar current total [width] [fill_color]
+progress_bar() {
+    local cur=$1 total=$2 width=${3:-24} fclr="${4:-$MINT}"
+    (( total <= 0 )) && total=1
+    local pct=$(( cur * 100 / total ))
+    local filled=$(( cur * width / total ))
+    local empty=$(( width - filled ))
+    local bar="" rest=""
+    for (( i=0; i<filled; i++ )); do bar+="█"; done
+    for (( i=0; i<empty; i++ )); do rest+="░"; done
+    printf "${fclr}%s${RULE_CLR}%s${NC} ${DIM}%3d%%${NC}" "$bar" "$rest" "$pct"
+}
+
+# Fade in lines with tiny staggered delay
+fade_in() {
+    local delay="${1:-0.035}"; shift
+    for line in "$@"; do
+        echo -e "$line"
+        if animations_enabled; then sleep "$delay"; fi
+    done
+}
+
+# Gradient horizontal rule across the 24-bit palette
+print_gradient_rule() {
+    local w="${1:-68}"
+    local ch="${2:-─}"
+    local stops=("$ACCENT" "$LAVENDER" "$MAUVE" "$PEACH")
+    local seg=$(( w / ${#stops[@]} ))
+    local rem=$(( w % ${#stops[@]} ))
+    local out="  "
+    local idx len
+    for idx in "${!stops[@]}"; do
+        len=$seg
+        (( idx == ${#stops[@]} - 1 )) && len=$(( seg + rem ))
+        out+="${stops[$idx]}$(printf "${ch}%.0s" $(seq 1 "$len"))"
+    done
+    echo -e "${out}${NC}"
+}
+
+# Animated sweep of the gradient rule (4 quick segments)
+animate_gradient_rule() {
+    local w="${1:-68}"
+    local ch="${2:-━}"
+    if ! animations_enabled; then
+        print_gradient_rule "$w" "$ch"
+        return
+    fi
+    local stops=("$ACCENT" "$LAVENDER" "$MAUVE" "$PEACH")
+    local seg=$(( w / ${#stops[@]} ))
+    local rem=$(( w % ${#stops[@]} ))
+    local idx len
+    printf "  "
+    for idx in "${!stops[@]}"; do
+        len=$seg
+        (( idx == ${#stops[@]} - 1 )) && len=$(( seg + rem ))
+        printf "${stops[$idx]}%s${NC}" "$(printf "${ch}%.0s" $(seq 1 "$len"))"
+        sleep 0.015
+    done
+    printf "\n"
+}
+
+# Animated completion banner
+celebrate_done() {
+    local msg="$1"
+    echo ""
+    if animations_enabled; then
+        printf "  ${MINT}${BOLD}✔ ${NC}"
+        typewrite "$msg" 0.01
+        printf "${NC}\n"
+    else
+        echo -e "  ${MINT}${BOLD}✔ ${msg}${NC}"
+    fi
+    echo ""
+}
+
+# ─── Box Drawing Helpers ────────────────────────────────────────
+
+# Prints a line padded to BOX_W visible characters inside │ ... │
+# Usage: box_line "visible text" [border_color]
+box_line() {
+    local text="$1"
+    local bc="${2:-$ACCENT}"
+    # Strip ANSI to count visible length
+    local stripped
+    stripped=$(printf '%b' "$text" | sed 's/\x1b\[[0-9;]*m//g')
+    local visible_len=${#stripped}
+    local pad=$(( BOX_W - visible_len ))
+    (( pad < 0 )) && pad=0
+    printf "  ${bc}│${NC} %b%*s ${bc}│${NC}\n" "$text" "$pad" ""
+}
+
+box_top()    { echo -e "  ${1:-$ACCENT}╭$(printf '─%.0s' $(seq 1 $((BOX_W + 2))))╮${NC}"; }
+box_mid()    { echo -e "  ${1:-$ACCENT}├$(printf '─%.0s' $(seq 1 $((BOX_W + 2))))┤${NC}"; }
+box_bottom() { echo -e "  ${1:-$ACCENT}╰$(printf '─%.0s' $(seq 1 $((BOX_W + 2))))╯${NC}"; }
+
+init_logging() {
+    RUN_START_TS=$(date +%s)
+    mkdir -p "$STATE_DIR"
+    LOG_FILE="$STATE_DIR/update-$(date '+%Y-%m-%d_%H-%M-%S').log"
+    {
+        echo "=== update-system run started at $(date -Iseconds) ==="
+        echo "Host: $(uname -n) | Kernel: $(uname -r) | Invocation: $0 ${ORIG_ARGS[*]:-}"
+    } >> "$LOG_FILE"
+
+    # Prune old logs, keeping the latest LOG_RETENTION files
+    mapfile -t old_logs < <(ls -1t "$STATE_DIR"/update-*.log 2>/dev/null | tail -n +$((LOG_RETENTION + 1)) || true)
+    if [ "${#old_logs[@]}" -gt 0 ]; then
+        rm -f "${old_logs[@]}"
+    fi
+}
+
+log_line() {
+    if [ -n "$LOG_FILE" ]; then
+        printf '[%s] %s\n' "$(date '+%H:%M:%S')" "$1" >> "$LOG_FILE"
+    fi
+}
+
+print_rule() {
+    local w="${1:-68}"
+    local ch="${2:-─}"
+    echo -e "  ${RULE_CLR}$(printf "${ch}%.0s" $(seq 1 "$w"))${NC}"
+}
+
+print_header() {
+    clear
+    local last_sync="never"
+    if [ -r /var/log/pacman.log ]; then
+        local ts
+        ts=$(grep -F "starting full system upgrade" /var/log/pacman.log 2>/dev/null | tail -n1 | sed -n 's/^\[\([^T]*\)T\([0-9:]*\).*/\1 \2/p' || true)
+        [ -n "$ts" ] && last_sync="$ts"
+    fi
+    local root_free host kern helper="pacman" mem_info up_info dry_badge=""
+    root_free=$(df -Ph / | awk 'NR==2 {print $4}')
+    mem_info=$(free -h | awk '/^Mem:/ {print $3 "/" $2}')
+    up_info=$(uptime -p 2>/dev/null | sed 's/^up //' || true)
+    host=$(uname -n)
+    kern=$(uname -r)
+    if [ -n "${AUR_HELPER:-}" ] && command -v "$AUR_HELPER" &>/dev/null; then
+        helper="$AUR_HELPER"
+    elif command -v yay &>/dev/null; then
+        helper="yay"
+    elif command -v paru &>/dev/null; then
+        helper="paru"
+    fi
+    [ "$DRY_RUN" = true ] && dry_badge="  ${PEACH}${BOLD}[DRY-RUN]${NC}"
+
+    echo ""
+    if animations_enabled && [ "$HEADER_SHIMMERED" = false ]; then
+        HEADER_SHIMMERED=true
+        local wave=("$MINT" "$ACCENT" "$LAVENDER" "$MAUVE")
+        local k c0 c1 c2
+        printf "${HIDE_CURSOR}"
+        for k in 0 1 2 3; do
+            c0="${wave[$((k % 4))]}"
+            c1="${wave[$(((k + 1) % 4))]}"
+            c2="${wave[$(((k + 2) % 4))]}"
+            (( k > 0 )) && printf "\033[4A"
+            echo -e "  ${c0}   /\\     ${NC} ${ACCENT_BG}${DARK_FG}${BOLD} 󰣇  ARCH ${NC}  ${BOLD}${WHITE}System Update & Maintenance${NC}${dry_badge}"
+            echo -e "  ${c1}  /  \\    ${NC} ${ACCENT}󰌢${NC} ${BOLD}${host}${NC}   ${SLATE}•${NC}   ${LAVENDER}󰒋${NC} ${kern}   ${SLATE}•${NC}   ${MINT}󰋊${NC} ${root_free} free"
+            echo -e "  ${c2} /_/\\_\\   ${NC} ${PEACH}󰥔${NC} ${DIM}Last -Syu:${NC} ${last_sync}   ${SLATE}•${NC}   ${MAUVE}󰒓${NC} ${DIM}Helper:${NC} ${helper}"
+            echo -e "             ${ACCENT}󰍛${NC} ${DIM}RAM:${NC} ${mem_info}${up_info:+   ${SLATE}•${NC}   ${MINT}󰅐${NC} ${DIM}Up:${NC} ${up_info}}"
+            sleep 0.04
+        done
+        printf "${SHOW_CURSOR}"
+    else
+        echo -e "  ${ACCENT}   /\\     ${NC} ${ACCENT_BG}${DARK_FG}${BOLD} 󰣇  ARCH ${NC}  ${BOLD}${WHITE}System Update & Maintenance${NC}${dry_badge}"
+        echo -e "  ${LAVENDER}  /  \\    ${NC} ${ACCENT}󰌢${NC} ${BOLD}${host}${NC}   ${SLATE}•${NC}   ${LAVENDER}󰒋${NC} ${kern}   ${SLATE}•${NC}   ${MINT}󰋊${NC} ${root_free} free"
+        echo -e "  ${MAUVE} /_/\\_\\   ${NC} ${PEACH}󰥔${NC} ${DIM}Last -Syu:${NC} ${last_sync}   ${SLATE}•${NC}   ${MAUVE}󰒓${NC} ${DIM}Helper:${NC} ${helper}"
+        echo -e "             ${ACCENT}󰍛${NC} ${DIM}RAM:${NC} ${mem_info}${up_info:+   ${SLATE}•${NC}   ${MINT}󰅐${NC} ${DIM}Up:${NC} ${up_info}}"
+    fi
+    animate_gradient_rule 68 "━"
+    echo ""
+}
+
+section() {
+    echo ""
+    STEP_START_TS=$(date +%s)
+    local step_badge="" step_bar=""
+    if (( STEP_TOTAL > 0 )); then
+        STEP_CUR=$(( STEP_CUR + 1 ))
+        step_badge="${MAUVE}[${STEP_CUR}/${STEP_TOTAL}]${NC} "
+        step_bar="  $(progress_bar "$STEP_CUR" "$STEP_TOTAL" 12 "$ACCENT")"
+    fi
+    if animations_enabled; then
+        printf "  ${ACCENT}▌${NC} %b${BOLD}" "$step_badge"
+        typewrite "$1" 0.004
+        printf "${NC}%b\n" "$step_bar"
+    else
+        echo -e "  ${ACCENT}▌${NC} ${step_badge}${BOLD}$1${NC}${step_bar}"
+    fi
+    print_gradient_rule 52 "─"
+    log_line "SECTION: $1"
+}
+
+is_dry_run() {
+    local msg="$1" step_name="${2:-}"
+    if [ "$DRY_RUN" = true ]; then
+        info "${PEACH}[dry-run]${NC} ${DIM}${msg}${NC}"
+        [ -n "$step_name" ] && record_step "$step_name" "skip"
+        return 0
+    fi
+    return 1
+}
+
+success() {
+    echo -e "  ${GREEN}✔${NC} $1"
+    log_line "OK: $1"
+}
+
+warn() {
+    echo -e "  ${YELLOW}⚠${NC} $1"
+    log_line "WARN: $1"
+}
+
+info() {
+    echo -e "  ${BLUE}ℹ${NC} ${DIM}$1${NC}"
+    log_line "INFO: $1"
+}
+
+err() {
+    echo -e "  ${RED}✖${NC} $1"
+    log_line "ERROR: $1"
+}
+
+record_step() {
+    local name="$1" status="$2" dur=""
+    if [ "$status" != "skip" ] && [ -n "$STEP_START_TS" ]; then
+        dur=$(format_duration "$(( $(date +%s) - STEP_START_TS ))")
+    else
+        dur="-"
+    fi
+    STEP_NAMES+=("$name")
+    STEP_STATUSES+=("$status") # ok | warn | fail | skip
+    STEP_TIMES+=("$dur")
+}
+
+ask_yes_no() {
+    local prompt="$1"
+    local default="${2:-N}" # Y or N
+    if [ "$AUTO_YES" = true ]; then
+        [[ "$default" == "Y" ]]
+        return $?
+    fi
+    local hint="[y/N]"
+    [[ "$default" == "Y" ]] && hint="[Y/n]"
+    echo -en "  ${CYAN}❯${NC} ${BOLD}${prompt} ${NC}${DIM}${hint}${NC}${BOLD}: ${NC}"
+    read -r reply || return 1
+    if [[ "$default" == "Y" ]]; then
+        [[ ! "$reply" =~ ^[Nn]$ ]]
+    else
+        [[ "$reply" =~ ^[Yy]$ ]]
+    fi
+}
+
+acquire_lock() {
+    eval "exec ${LOCK_FD}>\"$LOCK_FILE\""
+    if ! flock -n "$LOCK_FD"; then
+        err "Another instance of update-system is already running ($LOCK_FILE)."
+        exit 1
+    fi
+    LOCK_ACQUIRED=true
+}
+
+cleanup_on_exit() {
+    show_cursor_on_exit
+    if [ -n "$SUDO_PID" ]; then
+        kill "$SUDO_PID" 2>/dev/null || true
+    fi
+    if [ "$LOCK_ACQUIRED" = true ]; then
+        flock -u "$LOCK_FD" 2>/dev/null || true
+        rm -f "$LOCK_FILE" 2>/dev/null || true
+    fi
+}
+trap cleanup_on_exit EXIT INT TERM HUP
+
+# Keep sudo alive during updates
+init_sudo() {
+    [ "$DRY_RUN" = true ] && return 0
+    if [ "$EUID" -ne 0 ]; then
+        echo -e "${BOLD}Checking administrative privileges...${NC}"
+        sudo -v || { err "Sudo authentication failed."; exit 1; }
+        while true; do
+            sudo -n true
+            sleep 60
+            kill -0 "$$" || exit
+        done 2>/dev/null &
+        SUDO_PID=$!
+    fi
+}
+
+# Pre-flight checks: disk space and network connectivity
+_check_network() {
+    if command -v curl &>/dev/null; then
+        curl -sfI --max-time 4 https://archlinux.org >/dev/null 2>&1 && return 0
+    fi
+    ping -c 1 -W 2 1.1.1.1 >/dev/null 2>&1
+}
+
+# Check available disk space on a mountpoint and render an animated usage bar
+_check_disk_space() {
+    local mount="$1" min_mb="$2" bar_color="$3" label="$4"
+    local avail_mb pct bar step_pct
+    avail_mb=$(df -Pm "$mount" | awk 'NR==2 {print $4}')
+    pct=$(df -Pm "$mount" | awk 'NR==2 {gsub(/%/,"",$5); print $5}')
+    pct="${pct:-0}"
+
+    if [ -n "$avail_mb" ] && [ "$avail_mb" -lt "$min_mb" ]; then
+        warn "Low disk space on ${mount}: ${avail_mb}MB available (recommended >= ${min_mb}MB)."
+        return 1
+    fi
+
+    if animations_enabled; then
+        printf "${HIDE_CURSOR}"
+        for step_pct in 0 $(( pct / 3 )) $(( pct * 2 / 3 )) "$pct"; do
+            bar=$(progress_bar "$step_pct" 100 12 "$bar_color")
+            printf "${CLEAR_LINE}  ${BLUE}ℹ${NC} ${DIM}%-22s %6sMB free${NC}  %b" "$label" "$avail_mb" "$bar"
+            sleep 0.02
+        done
+        printf "\n${SHOW_CURSOR}"
+    else
+        bar=$(progress_bar "$pct" 100 12 "$bar_color")
+        echo -e "  ${BLUE}ℹ${NC} ${DIM}$(printf '%-22s %6sMB free' "$label" "$avail_mb")${NC}  ${bar}"
+    fi
+    log_line "INFO: Disk space on ${mount}: ${avail_mb}MB free (${pct}% used)"
+    return 0
+}
+
+preflight_check() {
+    section "Running Pre-Flight Checks..."
+    local issues=0
+
+    # Root filesystem space
+    _check_disk_space "/" "$MIN_ROOT_MB" "$ACCENT" "Disk space on /:" || issues=1
+
+    # /boot space (important for kernel/initramfs updates)
+    if [ -d /boot ]; then
+        _check_disk_space "/boot" "$MIN_BOOT_MB" "$LAVENDER" "Disk space on /boot:" || issues=1
+    fi
+
+    # Network connectivity
+    local online=false
+    if spin "Checking network connectivity..." _check_network; then
+        online=true
+    fi
+
+    if [ "$online" = false ]; then
+        warn "Network connectivity check failed (archlinux.org / 1.1.1.1 unreachable)."
+        issues=1
+    else
+        info "Network connectivity looks good."
+    fi
+
+    if [ "$issues" -ne 0 ]; then
+        if ! ask_yes_no "Pre-flight warnings detected. Continue anyway?" "N"; then
+            err "Aborted by user after pre-flight warnings."
+            exit 1
+        fi
+        record_step "Pre-flight checks" "warn"
+    else
+        record_step "Pre-flight checks" "ok"
+    fi
+}
+
+# Check for stale pacman database lock
+check_pacman_lock() {
+    local lck="/var/lib/pacman/db.lck"
+    if [ -f "$lck" ]; then
+        if pgrep -x pacman &>/dev/null || pgrep -x yay &>/dev/null || pgrep -x paru &>/dev/null; then
+            warn "Another package manager is currently active. Please wait for it to finish."
+            return 1
+        else
+            warn "Found stale pacman lock file: $lck"
+            if ask_yes_no "Remove stale lock file?" "N"; then
+                sudo rm -f "$lck"
+                success "Stale pacman lock removed."
+            else
+                return 1
+            fi
+        fi
+    fi
+    return 0
+}
+
+# 1. Arch Linux News Check (Manual Intervention warnings)
+check_arch_news() {
+    local news=""
+    if command -v yay &>/dev/null; then
+        news=$(yay -Pw 2>/dev/null || true)
+    elif command -v paru &>/dev/null; then
+        news=$(paru -Pw 2>/dev/null || true)
+    fi
+    if [ -n "$news" ]; then
+        echo -e "\n${YELLOW}${BOLD}📢 ARCH LINUX NEWS / MANUAL INTERVENTION ALERTS:${NC}"
+        echo "$news"
+        log_line "ARCH NEWS: $news"
+        if [ "$AUTO_YES" = false ]; then
+            echo -en "\n${BOLD}Press Enter to continue with update...${NC}"
+            read -r
+        fi
+    fi
+}
+
+# 2. Timeshift Snapshot (Optional)
+do_timeshift() {
+    if command -v timeshift &>/dev/null; then
+        is_dry_run "Would prompt to create a Timeshift snapshot" "Timeshift" && return 0
+        if ask_yes_no "Create a Timeshift restore snapshot before updating?" "N"; then
+            section "Creating Timeshift snapshot..."
+            if sudo timeshift --create --comments "Pre-update $(date '+%Y-%m-%d_%H-%M')" --tags D; then
+                success "Snapshot created successfully."
+                record_step "Timeshift snapshot" "ok"
+            else
+                warn "Timeshift snapshot failed."
+                record_step "Timeshift snapshot" "warn"
+            fi
+        else
+            info "Skipping snapshot."
+            record_step "Timeshift snapshot" "skip"
+        fi
+    fi
+}
+
+# 3. Mirrorlist Optimization (reflector)
+do_mirrors() {
+    if ! command -v reflector &>/dev/null; then
+        warn "reflector is not installed."
+        record_step "Mirrorlist" "skip"
+        return 0
+    fi
+    section "Optimizing Arch Mirrors (reflector)..."
+    is_dry_run "Would back up /etc/pacman.d/mirrorlist and rank fastest HTTPS mirrors via reflector" "Mirrorlist" && return 0
+    if [ -f /etc/pacman.d/mirrorlist ]; then
+        sudo cp /etc/pacman.d/mirrorlist /etc/pacman.d/mirrorlist.bak
+        info "Backed up existing mirrorlist to /etc/pacman.d/mirrorlist.bak"
+    fi
+    info "Fetching fastest HTTPS mirrors..."
+    if sudo reflector --fastest 10 --latest 20 --protocol https --sort rate --save /etc/pacman.d/mirrorlist; then
+        success "Mirrorlist optimized."
+        record_step "Mirrorlist" "ok"
+    else
+        warn "Failed to update mirrorlist, restoring backup if available."
+        [ -f /etc/pacman.d/mirrorlist.bak ] && sudo cp /etc/pacman.d/mirrorlist.bak /etc/pacman.d/mirrorlist
+        record_step "Mirrorlist" "warn"
+    fi
+}
+
+# 4. Arch & BlackArch Keyring
+do_keyring() {
+    section "Updating Keyrings..."
+    is_dry_run "Would refresh archlinux-keyring (and blackarch-keyring if installed)" "Keyrings" && return 0
+    local keyrings=("archlinux-keyring")
+    if pacman -Qq blackarch-keyring &>/dev/null; then
+        keyrings+=("blackarch-keyring")
+    fi
+    if sudo pacman -Sy --needed --noconfirm "${keyrings[@]}"; then
+        success "Keyring(s) up to date (${keyrings[*]})."
+        record_step "Keyrings" "ok"
+    else
+        warn "Could not update keyrings upfront, continuing anyway."
+        record_step "Keyrings" "warn"
+    fi
+}
+
+# 5. System & AUR Packages
+do_system_aur() {
+    section "Updating System & AUR Packages..."
+    is_dry_run "Would run full system & AUR upgrade via ${AUR_HELPER:-yay/paru/pacman}" "System & AUR" && return 0
+    if ! check_pacman_lock; then
+        record_step "System & AUR" "fail"
+        return 1
+    fi
+
+    local status=0
+    local aur_tool="${AUR_HELPER:-}"
+    local extra_flags=()
+    [ "$AUTO_YES" = true ] && extra_flags+=("--noconfirm")
+    if [ -n "$aur_tool" ] && command -v "$aur_tool" &>/dev/null; then
+        "$aur_tool" -Syu "${extra_flags[@]}" || status=$?
+    elif command -v yay &>/dev/null; then
+        yay -Syu "${extra_flags[@]}" || status=$?
+    elif command -v paru &>/dev/null; then
+        paru -Syu "${extra_flags[@]}" || status=$?
+    else
+        sudo pacman -Syu "${extra_flags[@]}" || status=$?
+    fi
+
+    if [ "$status" -eq 0 ]; then
+        success "System and AUR packages updated."
+        record_step "System & AUR" "ok"
+    else
+        err "Package update encountered errors (exit code: $status)."
+        record_step "System & AUR" "fail"
+        return "$status"
+    fi
+}
+
+# 6. Flatpak Packages
+do_flatpak() {
+    if command -v flatpak &>/dev/null; then
+        section "Updating Flatpak Applications & Runtimes..."
+        is_dry_run "Would run 'flatpak update -y' and 'flatpak uninstall --unused -y'" "Flatpak" && return 0
+        if spin_live "Updating Flatpak apps & runtimes..." flatpak update -y; then
+            success "Flatpaks updated."
+            record_step "Flatpak" "ok"
+        else
+            warn "Flatpak update encountered errors."
+            record_step "Flatpak" "warn"
+        fi
+
+        spin_live "Cleaning up unused Flatpak runtimes..." flatpak uninstall --unused -y || true
+        FLATPAK_CLEANED=true
+        success "Unused Flatpak runtimes checked."
+    fi
+}
+
+# 7. Developer Tools (uv, pipx, npm, gh, rustup)
+do_dev_tools() {
+    section "Updating Developer Tools & Global Packages..."
+    is_dry_run "Would update uv, pipx, global npm packages, gh extensions & rustup" "Developer tools" && return 0
+    local had_warning=false npm_root
+
+    if command -v uv &>/dev/null; then
+        if spin_live "Updating uv-managed tools..." bash -c 'uv tool upgrade --all && uv self update'; then
+            success "uv tools updated."
+        else
+            warn "uv update encountered issues."
+            had_warning=true
+        fi
+    fi
+
+    if command -v pipx &>/dev/null; then
+        if spin_live "Updating pipx packages..." pipx upgrade-all; then
+            success "pipx packages updated."
+        else
+            warn "pipx update encountered issues."
+            had_warning=true
+        fi
+    fi
+
+    if command -v npm &>/dev/null; then
+        npm_root=$(npm root -g 2>/dev/null || true)
+        if [ -n "$npm_root" ] && [ ! -w "$npm_root" ] && [[ "$npm_root" == /usr/* || "$npm_root" == /usr/local/* || "$npm_root" == /opt/* ]]; then
+            info "System-wide npm packages are under ${npm_root}; using sudo."
+            if spin_live "Updating global npm packages (sudo)..." sudo npm update -g; then
+                success "npm packages updated."
+            else
+                warn "npm global update failed."
+                had_warning=true
+            fi
+        elif [ -n "$npm_root" ] && [ ! -w "$npm_root" ]; then
+            warn "Global npm directory is not writable: ${npm_root}. Configure a user-owned npm prefix to update it without sudo."
+            had_warning=true
+        elif spin_live "Updating global npm packages..." npm update -g; then
+            success "npm packages updated."
+        else
+            warn "npm global update failed."
+            had_warning=true
+        fi
+    fi
+
+    if command -v gh &>/dev/null; then
+        if spin_live "Updating GitHub CLI extensions..." gh extension upgrade --all; then
+            success "gh extensions updated."
+        else
+            warn "gh extension upgrade encountered issues."
+            had_warning=true
+        fi
+    fi
+
+    if command -v rustup &>/dev/null; then
+        if spin_live "Updating Rust toolchains (rustup)..." rustup update; then
+            success "Rust toolchains updated."
+        else
+            warn "rustup update encountered issues."
+            had_warning=true
+        fi
+    fi
+
+    if [ "$had_warning" = true ]; then
+        record_step "Developer tools" "warn"
+    else
+        record_step "Developer tools" "ok"
+    fi
+}
+
+# 8. Neovim Plugins
+do_neovim() {
+    if command -v nvim &>/dev/null && [ -d "$HOME/.local/share/nvim/lazy" ]; then
+        section "Updating Neovim Plugins (lazy.nvim)..."
+        is_dry_run "Would run 'nvim --headless \"+Lazy! sync\" +qa'" "Neovim plugins" && return 0
+        if spin "Syncing Neovim plugins (lazy.nvim)..." nvim --headless "+Lazy! sync" +qa; then
+            success "Neovim plugins updated."
+            record_step "Neovim plugins" "ok"
+        else
+            warn "Neovim plugin sync encountered errors (see log)."
+            record_step "Neovim plugins" "warn"
+        fi
+    fi
+}
+
+# Check if AC power is online (returns 0 if online or unknown, 1 if on battery)
+is_ac_online() {
+    local found_mains=false
+    for ps in /sys/class/power_supply/*; do
+        [ -d "$ps" ] || continue
+        if [ -f "$ps/type" ] && [ "$(cat "$ps/type" 2>/dev/null)" = "Mains" ]; then
+            found_mains=true
+            if [ -f "$ps/online" ] && [ "$(head -n1 "$ps/online" 2>/dev/null)" = "1" ]; then
+                return 0
+            fi
+        fi
+    done
+    # If no Mains supply exists (desktop), treat as AC online
+    [ "$found_mains" = false ] && return 0
+    return 1
+}
+
+# 9. Hardware Firmware Updates (fwupd / LVFS)
+do_firmware() {
+    if command -v fwupdmgr &>/dev/null; then
+        section "Checking Hardware Firmware (fwupd / LVFS)..."
+        is_dry_run "Would refresh LVFS metadata and check for firmware updates" "Firmware" && return 0
+
+        # Laptop battery safeguard
+        if ! is_ac_online; then
+            for bat in /sys/class/power_supply/BAT*; do
+                [ -d "$bat" ] || continue
+                local cap
+                cap=$(head -n1 "$bat/capacity" 2>/dev/null || echo 100)
+                if [ "$cap" -lt 30 ]; then
+                    warn "Battery is at ${cap}% and AC is unplugged. Skipping firmware check; connect AC power before updating firmware."
+                    record_step "Firmware" "skip"
+                    return 0
+                fi
+            done
+        fi
+
+        spin "Refreshing firmware metadata from LVFS..." fwupdmgr refresh --force || true
+
+        local updates
+        updates=$(fwupdmgr get-updates 2>&1 || true)
+        if echo "$updates" | grep -qiE "No updates available|Devices with no available firmware updates"; then
+            info "No device firmware updates pending."
+            record_step "Firmware" "ok"
+        else
+            echo "$updates"
+            if ask_yes_no "Hardware firmware updates are available. Install now?" "N"; then
+                if fwupdmgr update; then
+                    success "Firmware update finished."
+                    record_step "Firmware" "ok"
+                else
+                    warn "Firmware update failed or was cancelled."
+                    record_step "Firmware" "warn"
+                fi
+            else
+                info "Skipped firmware installation."
+                record_step "Firmware" "skip"
+            fi
+        fi
+    fi
+}
+
+# 10. Maintenance & Cleanup
+do_cleanup() {
+    section "System Maintenance & Cleanup..."
+    is_dry_run "Would prune paccache, AUR cache, journal logs, orphans & unused Flatpaks" "Cleanup" && return 0
+    local before_mb after_mb freed_mb cleanup_warning=false
+    before_mb=$(df -Pm / | awk 'NR==2 {print $4}')
+
+    # Prune pacman cache
+    if command -v paccache &>/dev/null; then
+        info "Pruning pacman package cache (keeping last ${PACCACHE_KEEP} versions)..."
+        if ! sudo paccache -r -k "$PACCACHE_KEEP"; then
+            warn "Failed to prune pacman package cache."
+            cleanup_warning=true
+        fi
+        info "Purging cache for uninstalled packages..."
+        if ! sudo paccache -ruk0; then
+            warn "Failed to purge cache for uninstalled packages."
+            cleanup_warning=true
+        fi
+    fi
+
+    # Prune AUR helper build cache
+    if command -v yay &>/dev/null && [ -d "${XDG_CACHE_HOME:-$HOME/.cache}/yay" ]; then
+        if ask_yes_no "Clean stale yay AUR build cache?" "N"; then
+            if yay -Sc --aur --noconfirm; then
+                success "yay AUR build cache cleaned."
+            else
+                warn "Failed to clean yay AUR build cache."
+                cleanup_warning=true
+            fi
+        fi
+    elif command -v paru &>/dev/null && [ -d "${XDG_CACHE_HOME:-$HOME/.cache}/paru" ]; then
+        if ask_yes_no "Clean stale paru AUR build cache?" "N"; then
+            if paru -Sc --aur --noconfirm; then
+                success "paru AUR build cache cleaned."
+            else
+                warn "Failed to clean paru AUR build cache."
+                cleanup_warning=true
+            fi
+        fi
+    fi
+
+    # Vacuum systemd journal logs
+    if spin "Vacuuming systemd journal logs (${JOURNAL_VACUUM_TIME}, ${JOURNAL_VACUUM_SIZE})..." sudo journalctl --vacuum-time="$JOURNAL_VACUUM_TIME" --vacuum-size="$JOURNAL_VACUUM_SIZE"; then
+        success "Journal logs vacuumed."
+    else
+        warn "Failed to vacuum systemd journal logs."
+        cleanup_warning=true
+    fi
+
+    # Remove orphan packages
+    local orphans
+    orphans=$(pacman -Qtdq 2>/dev/null || true)
+    if [ -n "$orphans" ]; then
+        echo -e "\n${YELLOW}Found orphaned packages:${NC}"
+        echo "$orphans" | sed 's/^/  - /'
+        if ask_yes_no "Remove orphaned packages?" "N"; then
+            mapfile -t orphan_arr <<< "$orphans"
+            if sudo pacman -Rns "${orphan_arr[@]}"; then
+                success "Orphaned packages removed."
+            else
+                warn "Failed to remove some orphaned packages."
+            fi
+        else
+            info "Kept orphaned packages."
+        fi
+    else
+        success "No orphaned packages found."
+    fi
+
+    # Flatpak unused runtimes (avoid duplicate run if already cleaned in do_flatpak)
+    if [ "$FLATPAK_CLEANED" = false ] && command -v flatpak &>/dev/null; then
+        info "Cleaning up unused Flatpak runtimes..."
+        if flatpak uninstall --unused -y 2>/dev/null; then
+            FLATPAK_CLEANED=true
+        else
+            warn "Failed to clean unused Flatpak runtimes."
+            cleanup_warning=true
+        fi
+    fi
+
+    after_mb=$(df -Pm / | awk 'NR==2 {print $4}')
+    freed_mb=$((after_mb - before_mb))
+    if [ "$freed_mb" -gt 0 ]; then
+        success "Reclaimed ${freed_mb}MB on /."
+    fi
+
+    if [ "$cleanup_warning" = true ]; then
+        record_step "Cleanup" "warn"
+    else
+        record_step "Cleanup" "ok"
+    fi
+}
+
+# 11. Post-Update Health Audit
+do_audit() {
+    section "Post-Update Health & Status Check..."
+    local audit_warn=false
+
+    # Check for pacnew files (use sudo so root-only /etc subdirs are included)
+    local pacnew_files
+    if [ "$DRY_RUN" = true ]; then
+        pacnew_files=$(find /etc -name "*.pacnew" 2>/dev/null || true)
+    else
+        pacnew_files=$(sudo find /etc -name "*.pacnew" 2>/dev/null || true)
+    fi
+    if [ -n "$pacnew_files" ]; then
+        warn "Attention: Found .pacnew configuration files:"
+        echo "$pacnew_files" | sed 's/^/    /'
+        audit_warn=true
+        if [ "$DRY_RUN" = false ] && command -v pacdiff &>/dev/null; then
+            if [ "$AUTO_YES" = false ] && ask_yes_no "Launch pacdiff now to review/merge .pacnew files?" "N"; then
+                local diffprog="${DIFFPROG:-}"
+                if [ -z "$diffprog" ] && command -v nvim &>/dev/null; then
+                    diffprog="nvim -d"
+                fi
+                if [ -n "$diffprog" ]; then
+                    sudo DIFFPROG="$diffprog" pacdiff || true
+                else
+                    sudo -E pacdiff || true
+                fi
+            fi
+        else
+            info "Tip: Run 'sudo DIFFPROG=\"nvim -d\" pacdiff' to review and merge them."
+        fi
+    else
+        success "No .pacnew configuration conflicts detected."
+    fi
+
+    # Check for failed systemd services (system & user)
+    local failed_services
+    failed_services=$(systemctl --failed --no-legend 2>/dev/null || true)
+    if [ -n "$failed_services" ]; then
+        warn "Some system-level systemd services are in a failed state:"
+        echo "$failed_services" | sed 's/^/    /'
+        audit_warn=true
+    else
+        success "All system-level systemd services are healthy."
+    fi
+
+    local failed_user_services
+    failed_user_services=$(systemctl --user --failed --no-legend 2>/dev/null || true)
+    if [ -n "$failed_user_services" ]; then
+        warn "Some user-level systemd services are in a failed state:"
+        echo "$failed_user_services" | sed 's/^/    /'
+        audit_warn=true
+    else
+        success "All user-level systemd services are healthy."
+    fi
+
+    # Check for packages needing rebuild (if rebuild-detector is installed)
+    if command -v checkrebuild &>/dev/null; then
+        local rebuild_pkgs
+        rebuild_pkgs=$(checkrebuild 2>/dev/null || true)
+        if [ -n "$rebuild_pkgs" ]; then
+            warn "Packages needing rebuild against updated libraries:"
+            echo "$rebuild_pkgs" | sed 's/^/    /'
+            audit_warn=true
+        else
+            success "No packages need rebuilding."
+        fi
+    fi
+
+    # Check if a reboot is needed (kernel was upgraded)
+    if [ ! -d "/usr/lib/modules/$(uname -r)" ]; then
+        echo -e "\n${MAGENTA}${BOLD}⚡ KERNEL UPDATE DETECTED!${NC}"
+        echo -e "${YELLOW}The running kernel (${BOLD}$(uname -r)${NC}${YELLOW}) was replaced by a newer version.${NC}"
+        echo -e "${YELLOW}A system reboot is recommended when convenient.${NC}"
+        log_line "REBOOT NEEDED: running kernel $(uname -r) replaced"
+        audit_warn=true
+
+        # Never auto-reboot even with -y
+        if [ "$DRY_RUN" = false ]; then
+            echo -en "\n${BOLD}Would you like to reboot now? [y/N]: ${NC}"
+            read -r reboot_reply
+            if [[ "$reboot_reply" =~ ^[Yy]$ ]]; then
+                echo -e "${CYAN}Rebooting...${NC}"
+                sudo reboot
+            fi
+        fi
+    fi
+
+    if [ "$audit_warn" = true ]; then
+        record_step "Health audit" "warn"
+    else
+        record_step "Health audit" "ok"
+    fi
+}
+
+print_summary() {
+    echo ""
+    local i status icon label color
+    local total=${#STEP_NAMES[@]} passed=0 elapsed=0
+    local bar_str
+
+    box_top "$ACCENT"
+    box_line "${ACCENT}▌${NC} ${BOLD}${WHITE}Run Summary${NC}" "$ACCENT"
+    box_mid "$ACCENT"
+
+    for i in "${!STEP_NAMES[@]}"; do
+        status="${STEP_STATUSES[$i]}"
+        local step_t="${STEP_TIMES[$i]:--}"
+        case "$status" in
+            ok)   icon="✔"; color="$MINT";   label="PASS"; passed=$((passed + 1)) ;;
+            warn) icon="⚠"; color="$PEACH";  label="WARN" ;;
+            fail) icon="✖"; color="$ROSE";   label="FAIL" ;;
+            skip) icon="–"; color="$SLATE";  label="SKIP" ;;
+            *)    icon="•"; color="$NC";     label="$status" ;;
+        esac
+        box_line "$(printf " ${color}${icon}${NC}  %-32s ${SLATE}%7s${NC}  ${color}${BOLD}%-6s${NC}" "${STEP_NAMES[$i]}" "$step_t" "$label")" "$ACCENT"
+        if animations_enabled; then sleep 0.04; fi
+    done
+
+    if (( total > 0 )); then
+        [ -n "$RUN_START_TS" ] && elapsed=$(( $(date +%s) - RUN_START_TS ))
+        box_mid "$ACCENT"
+        if animations_enabled; then
+            local step_i
+            printf "${HIDE_CURSOR}"
+            for (( step_i=0; step_i<=passed; step_i++ )); do
+                bar_str=$(progress_bar "$step_i" "$total" 22 "$MINT")
+                (( step_i > 0 )) && printf "\033[1A"
+                box_line " ${bar_str}   ${SLATE}${step_i}/${total} passed • $(format_duration "$elapsed")${NC}" "$ACCENT"
+                sleep 0.03
+            done
+            printf "${SHOW_CURSOR}"
+        else
+            bar_str=$(progress_bar "$passed" "$total" 22 "$MINT")
+            box_line " ${bar_str}   ${SLATE}${passed}/${total} passed • $(format_duration "$elapsed")${NC}" "$ACCENT"
+        fi
+    fi
+    box_bottom "$ACCENT"
+
+    [ -n "$LOG_FILE" ] && echo -e "  ${SLATE}Log: ${LOG_FILE}${NC}"
+
+    if command -v notify-send &>/dev/null && { [ -n "${DISPLAY:-}" ] || [ -n "${WAYLAND_DISPLAY:-}" ]; }; then
+        notify-send "System Update" "Maintenance run finished. Check terminal for details." 2>/dev/null || true
+    fi
+}
+
+confirm_continue_after_sys_fail() {
+    warn "System/AUR package update failed. Continuing with cleanup or partial updates may not be advisable."
+    if ! ask_yes_no "Continue with remaining steps anyway?" "N"; then
+        err "Stopping update run after package manager failure."
+        print_summary
+        exit 1
+    fi
+}
+
+_scan_pending_updates() {
+    local out_file="$1"
+    local arch_cnt=0 aur_cnt=0 flat_cnt=0
+    if command -v checkupdates &>/dev/null; then
+        arch_cnt=$(checkupdates 2>/dev/null | wc -l)
+    fi
+    if command -v yay &>/dev/null; then
+        aur_cnt=$(yay -Qua 2>/dev/null | wc -l)
+    elif command -v paru &>/dev/null; then
+        aur_cnt=$(paru -Qua 2>/dev/null | wc -l)
+    fi
+    if command -v flatpak &>/dev/null; then
+        flat_cnt=$(flatpak remote-ls --updates --columns=application 2>/dev/null | sed '/^$/d' | wc -l)
+    fi
+    printf '%s %s %s\n' "$arch_cnt" "$aur_cnt" "$flat_cnt" > "$out_file"
+}
+
+show_pending_badges() {
+    local tmp_cnt arch_cnt=0 aur_cnt=0 flat_cnt=0
+    tmp_cnt=$(mktemp)
+    spin "Scanning pending updates..." _scan_pending_updates "$tmp_cnt" || true
+    if [ -s "$tmp_cnt" ]; then
+        read -r arch_cnt aur_cnt flat_cnt < "$tmp_cnt"
+    fi
+    rm -f "$tmp_cnt"
+
+    local c_arch="$MINT" c_aur="$MINT" c_flat="$MINT"
+    (( arch_cnt > 0 )) && c_arch="$PEACH"
+    (( aur_cnt > 0 ))  && c_aur="$PEACH"
+    (( flat_cnt > 0 )) && c_flat="$PEACH"
+
+    echo -e "  ${ACCENT}󰏗${NC} ${DIM}Arch:${NC} ${c_arch}${BOLD}${arch_cnt}${NC}   ${SLATE}•${NC}   ${MAUVE}󰣇${NC} ${DIM}AUR:${NC} ${c_aur}${BOLD}${aur_cnt}${NC}   ${SLATE}•${NC}   ${LAVENDER}󰏖${NC} ${DIM}Flatpak:${NC} ${c_flat}${BOLD}${flat_cnt}${NC}"
+    log_line "PENDING: Arch=${arch_cnt} AUR=${aur_cnt} Flatpak=${flat_cnt}"
+}
+
+# Workflows
+run_full_update() {
+    init_logging "$@"
+    init_sudo
+
+    STEP_CUR=0
+    STEP_TOTAL=6 # preflight, keyring, system/aur, dev_tools, cleanup, audit
+    command -v timeshift &>/dev/null && STEP_TOTAL=$((STEP_TOTAL + 1))
+    command -v flatpak &>/dev/null && STEP_TOTAL=$((STEP_TOTAL + 1))
+    command -v nvim &>/dev/null && [ -d "$HOME/.local/share/nvim/lazy" ] && STEP_TOTAL=$((STEP_TOTAL + 1))
+    command -v fwupdmgr &>/dev/null && STEP_TOTAL=$((STEP_TOTAL + 1))
+
+    preflight_check
+    show_pending_badges
+    check_arch_news
+    do_timeshift
+    do_keyring
+    do_system_aur || confirm_continue_after_sys_fail
+    do_flatpak
+    do_dev_tools
+    do_neovim
+    do_firmware
+    do_cleanup
+    do_audit
+    print_summary
+    celebrate_done "Full system maintenance completed!"
+}
+
+_render_checkboxes() {
+    local cur="$1"
+    shift
+    local -n _labels="$1"
+    local -n _checked="$2"
+    local i mark ptr row_clr
+    for i in "${!_labels[@]}"; do
+        if (( _checked[i] == 1 )); then
+            mark="${MINT}[✓]${NC}"
+        else
+            mark="${SLATE}[ ]${NC}"
+        fi
+        if (( i == cur )); then
+            printf "${CLEAR_LINE}  ${ACCENT}▸${NC}${ROW_BG} %b ${BOLD}${WHITE}%-44s${NC}\n" "$mark" "${_labels[$i]}"
+        else
+            printf "${CLEAR_LINE}    %b ${DIM}%-44s${NC}\n" "$mark" "${_labels[$i]}"
+        fi
+    done
+}
+
+run_selective_update() {
+    init_logging "$@"
+    init_sudo
+    preflight_check
+
+    local sel_labels=(
+        "Arch & AUR packages"
+        "Flatpak apps & runtimes"
+        "Dev tools (uv, pipx, npm, gh, rustup)"
+        "Neovim plugins"
+        "Hardware firmware"
+        "Optimize Arch mirrors"
+        "Cleanup & orphans"
+    )
+    local sel_checked=(1 1 1 1 0 0 0)
+    local count="${#sel_labels[@]}"
+
+    if [ "$AUTO_YES" = false ] && [ -t 0 ]; then
+        local cur=0 key rest all_on i
+        echo ""
+        echo -e "  ${ACCENT}▌${NC} ${BOLD}Select Components to Update${NC}"
+        print_gradient_rule 52 "─"
+        printf "${HIDE_CURSOR}"
+        _render_checkboxes "$cur" sel_labels sel_checked
+        print_gradient_rule 52 "─"
+        echo -e "  ${SLATE}↑/↓ move  •  Space toggle  •  a all  •  ⏎ run  •  q cancel${NC}"
+
+        while true; do
+            IFS= read -rsn1 key || { printf "${SHOW_CURSOR}"; exit 0; }
+            case "$key" in
+                $'\x1b')
+                    IFS= read -rsn2 -t 0.05 rest || true
+                    case "$rest" in
+                        "[A") cur=$(( (cur - 1 + count) % count )) ;;
+                        "[B") cur=$(( (cur + 1) % count )) ;;
+                    esac
+                    ;;
+                k|K) cur=$(( (cur - 1 + count) % count )) ;;
+                j|J) cur=$(( (cur + 1) % count )) ;;
+                " ") sel_checked[$cur]=$(( 1 - sel_checked[$cur] )) ;;
+                a|A)
+                    all_on=1
+                    for i in "${sel_checked[@]}"; do (( i == 0 )) && all_on=0; done
+                    for i in "${!sel_checked[@]}"; do sel_checked[$i]=$(( 1 - all_on )); done
+                    ;;
+                "")
+                    printf "${SHOW_CURSOR}"
+                    break
+                    ;;
+                q|Q)
+                    printf "${SHOW_CURSOR}\n"
+                    info "Selective update cancelled."
+                    exit 0
+                    ;;
+                *) continue ;;
+            esac
+            printf "\033[%dA" "$((count + 2))"
+            _render_checkboxes "$cur" sel_labels sel_checked
+            print_gradient_rule 52 "─"
+            echo -e "  ${SLATE}↑/↓ move  •  Space toggle  •  a all  •  ⏎ run  •  q cancel${NC}"
+        done
+    fi
+
+    STEP_CUR=1 # preflight already ran
+    STEP_TOTAL=2 # preflight + audit
+    (( sel_checked[0] == 1 )) && STEP_TOTAL=$((STEP_TOTAL + 2)) # keyring + system/aur
+    (( sel_checked[1] == 1 )) && command -v flatpak &>/dev/null && STEP_TOTAL=$((STEP_TOTAL + 1))
+    (( sel_checked[2] == 1 )) && STEP_TOTAL=$((STEP_TOTAL + 1))
+    (( sel_checked[3] == 1 )) && command -v nvim &>/dev/null && [ -d "$HOME/.local/share/nvim/lazy" ] && STEP_TOTAL=$((STEP_TOTAL + 1))
+    (( sel_checked[4] == 1 )) && command -v fwupdmgr &>/dev/null && STEP_TOTAL=$((STEP_TOTAL + 1))
+    (( sel_checked[5] == 1 )) && STEP_TOTAL=$((STEP_TOTAL + 1))
+    (( sel_checked[6] == 1 )) && STEP_TOTAL=$((STEP_TOTAL + 1))
+
+    if (( sel_checked[0] == 1 )); then
+        check_arch_news
+        do_keyring
+        do_system_aur || confirm_continue_after_sys_fail
+    else
+        record_step "System & AUR" "skip"
+    fi
+
+    if (( sel_checked[1] == 1 )); then
+        do_flatpak
+    else
+        record_step "Flatpak" "skip"
+    fi
+
+    if (( sel_checked[2] == 1 )); then
+        do_dev_tools
+    else
+        record_step "Developer tools" "skip"
+    fi
+
+    if (( sel_checked[3] == 1 )); then
+        do_neovim
+    else
+        record_step "Neovim plugins" "skip"
+    fi
+
+    if (( sel_checked[4] == 1 )); then
+        do_firmware
+    else
+        record_step "Firmware" "skip"
+    fi
+
+    if (( sel_checked[5] == 1 )); then
+        do_mirrors
+    else
+        record_step "Mirrorlist" "skip"
+    fi
+
+    if (( sel_checked[6] == 1 )); then
+        do_cleanup
+    else
+        record_step "Cleanup" "skip"
+    fi
+
+    do_audit
+    print_summary
+    celebrate_done "Selected updates completed!"
+}
+
+show_help() {
+    echo ""
+    echo -e "  ${ACCENT_BG}${DARK_FG}${BOLD} 󰣇  ARCH ${NC}  ${BOLD}${WHITE}$(basename "$0")${NC} ${SLATE}— System Update & Maintenance${NC}"
+    print_gradient_rule 64 "━"
+    echo -e "  ${BOLD}Usage:${NC} $(basename "$0") ${SLATE}[OPTIONS]${NC}"
+    echo ""
+    echo -e "  ${BOLD}Options:${NC}"
+    echo -e "    ${MINT}-f${NC}, ${MINT}--full${NC}        Full update (all components)"
+    echo -e "    ${MINT}-s${NC}, ${MINT}--selective${NC}   Choose which steps to run"
+    echo -e "    ${MINT}-c${NC}, ${MINT}--clean${NC}       Prune caches, logs & orphans"
+    echo -e "    ${MINT}-l${NC}, ${MINT}--list${NC}        Preview all pending updates"
+    echo -e "    ${MINT}-m${NC}, ${MINT}--mirrors${NC}     Rank & update mirrorlist (reflector)"
+    echo -e "    ${MINT}-n${NC}, ${MINT}--dry-run${NC}     Preview what would run without making changes"
+    echo -e "    ${MINT}-y${NC}, ${MINT}--yes${NC}         Auto-accept default-yes prompts (never auto-reboots)"
+    echo -e "    ${MINT}-h${NC}, ${MINT}--help${NC}        Show this help"
+    echo ""
+    print_rule 64 "─"
+    echo -e "  ${SLATE}Config: ${CONFIG_FILE}${NC}"
+    echo -e "  ${SLATE}Set ANIMATIONS=false in config to disable UI effects.${NC}"
+    echo -e "  ${SLATE}No args → interactive menu. 'update-all' → --full.${NC}"
+    echo ""
+}
+
+# CLI Flags Parsing
+ORIG_ARGS=("$@")
+ACTION=""
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -f|--full|--all) ACTION="full" ;;
+        -s|--selective)  ACTION="selective" ;;
+        -c|--clean|--cleanup) ACTION="clean" ;;
+        -l|--list|--check)    ACTION="list" ;;
+        -m|--mirrors)    ACTION="mirrors" ;;
+        -n|--dry-run)    DRY_RUN=true ;;
+        -y|--yes)        AUTO_YES=true ;;
+        -h|--help)       show_help; exit 0 ;;
+        *)
+            echo -e "${RED}Unknown option: $1${NC}"
+            echo -e "Run ${BOLD}$(basename "$0") --help${NC} for available options."
+            exit 1
+            ;;
+    esac
+    shift
+done
+
+# Default update-all symlink to full update when no action was given
+if [ -z "$ACTION" ] && [[ "$(basename "$0")" == "update-all" ]]; then
+    ACTION="full"
+fi
+
+case "$ACTION" in
+    list)
+        if [ -x "$HOME/.local/bin/check-updates" ]; then
+            "$HOME/.local/bin/check-updates"
+        else
+            err "check-updates tool not found."
+            exit 1
+        fi
+        exit 0
+        ;;
+    full)
+        acquire_lock
+        run_full_update
+        exit 0
+        ;;
+    selective)
+        acquire_lock
+        run_selective_update
+        exit 0
+        ;;
+    clean)
+        acquire_lock
+        init_logging "clean"
+        init_sudo
+        do_cleanup
+        print_summary
+        exit 0
+        ;;
+    mirrors)
+        acquire_lock
+        init_logging "mirrors"
+        init_sudo
+        do_mirrors
+        print_summary
+        exit 0
+        ;;
+esac
+
+# Interactive Arrow-Key Menu
+MENU_KEYS=("1" "2" "3" "4" "5" "6" "0")
+MENU_ICONS=("󰚰" "󰉉" "󰍉" "󰃢" "󰓅" "󰌱" "󰗼")
+MENU_LABELS=("Full Update" "Selective Update" "List Updates" "System Cleanup" "Optimize Mirrors" "View Last Log" "Exit")
+MENU_DESCS=(
+    "Arch, AUR, Flatpak, dev tools, firmware & cleanup"
+    "Pick individual components step-by-step"
+    "Preview pending Arch, AUR, Flatpak & npm updates"
+    "Prune caches, journal logs & orphan packages"
+    "Rank fastest HTTPS mirrors via reflector"
+    "Inspect the most recent maintenance log"
+    "Quit without making changes"
+)
+MENU_COLORS=("$ACCENT" "$LAVENDER" "$MAUVE" "$PEACH" "$MINT" "$BLUE" "$ROSE")
+
+render_menu_items() {
+    local selected="$1"
+    local animate="${2:-false}"
+    local i clr
+    for i in "${!MENU_LABELS[@]}"; do
+        clr="${MENU_COLORS[$i]}"
+        if [ "$i" -eq "$selected" ]; then
+            printf "${CLEAR_LINE}  ${clr}▸${NC}${ROW_BG} ${clr}${BOLD}[%s]${NC}${ROW_BG} ${clr}%s${NC}${ROW_BG}  ${BOLD}${WHITE}%-18s${NC}${ROW_BG} ${DIM}%-44s${NC} \n" \
+                "${MENU_KEYS[$i]}" "${MENU_ICONS[$i]}" "${MENU_LABELS[$i]}" "${MENU_DESCS[$i]}"
+        else
+            printf "${CLEAR_LINE}    ${SLATE}[%s]${NC} ${clr}%s${NC}  %-18s ${SLATE}%-44s${NC}\n" \
+                "${MENU_KEYS[$i]}" "${MENU_ICONS[$i]}" "${MENU_LABELS[$i]}" "${MENU_DESCS[$i]}"
+        fi
+        if [ "$animate" = true ] && animations_enabled; then
+            sleep 0.025
+        fi
+    done
+}
+
+select_menu_action() {
+    local selected=0
+    local count="${#MENU_LABELS[@]}"
+    local key rest
+
+    if [ ! -t 0 ]; then
+        render_menu_items "$selected" false
+        read -r choice || exit 0
+        return 0
+    fi
+
+    printf "${HIDE_CURSOR}"
+    render_menu_items "$selected" true
+    print_gradient_rule 68 "─"
+    echo -e "  ${SLATE}↑/↓ move  •  ⏎ run  •  1-6 quick select  •  q quit${NC}"
+
+    while true; do
+        IFS= read -rsn1 key || { printf "${SHOW_CURSOR}"; exit 0; }
+        case "$key" in
+            $'\x1b')
+                IFS= read -rsn2 -t 0.05 rest || true
+                case "$rest" in
+                    "[A") selected=$(( (selected - 1 + count) % count )) ;;
+                    "[B") selected=$(( (selected + 1) % count )) ;;
+                esac
+                ;;
+            k|K) selected=$(( (selected - 1 + count) % count )) ;;
+            j|J) selected=$(( (selected + 1) % count )) ;;
+            "")
+                choice="${MENU_KEYS[$selected]}"
+                printf "${SHOW_CURSOR}"
+                return 0
+                ;;
+            1|2|3|4|5|6|0)
+                choice="$key"
+                printf "${SHOW_CURSOR}"
+                return 0
+                ;;
+            q|Q)
+                choice="0"
+                printf "${SHOW_CURSOR}"
+                return 0
+                ;;
+            *) continue ;;
+        esac
+        printf "\033[%dA" "$((count + 2))"
+        render_menu_items "$selected" false
+        print_gradient_rule 68 "─"
+        echo -e "  ${SLATE}↑/↓ move  •  ⏎ run  •  1-6 quick select  •  q quit${NC}"
+    done
+}
+
+acquire_lock
+while true; do
+    print_header
+    select_menu_action
+
+    case "$choice" in
+        1)
+            run_full_update
+            break
+            ;;
+        2)
+            run_selective_update
+            break
+            ;;
+        3)
+            echo ""
+            if [ -x "$HOME/.local/bin/check-updates" ]; then
+                "$HOME/.local/bin/check-updates"
+            fi
+            echo -en "\n${SLATE}Press Enter to return to menu...${NC}"
+            read -r || true
+            ;;
+        4)
+            init_logging "clean"
+            init_sudo
+            do_cleanup
+            print_summary
+            echo -en "\n${SLATE}Press Enter to return to menu...${NC}"
+            read -r || true
+            ;;
+        5)
+            init_logging "mirrors"
+            init_sudo
+            do_mirrors
+            print_summary
+            echo -en "\n${SLATE}Press Enter to return to menu...${NC}"
+            read -r || true
+            ;;
+        6)
+            latest_log=$(ls -1t "$STATE_DIR"/update-*.log 2>/dev/null | head -n1 || true)
+            if [ -n "$latest_log" ] && [ -f "$latest_log" ]; then
+                if command -v bat &>/dev/null; then
+                    bat --style=plain --paging=always "$latest_log"
+                else
+                    less -R "$latest_log"
+                fi
+            else
+                echo ""
+                warn "No maintenance logs found in ${STATE_DIR}."
+                echo -en "\n${SLATE}Press Enter to return to menu...${NC}"
+                read -r || true
+            fi
+            ;;
+        0|q|exit)
+            echo ""
+            echo -e "  ${SLATE}Goodbye!${NC}"
+            echo ""
+            exit 0
+            ;;
+        *)
+            echo -e "\n${ROSE}Invalid option, try again.${NC}"
+            sleep 1
+            ;;
+    esac
+done

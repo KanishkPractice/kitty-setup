@@ -282,7 +282,7 @@ if type history-substring-search-up &>/dev/null; then
 fi
 
 # ── 8. STARSHIP PROMPT ───────────────────────────────────────
-if command -v starship >/dev/null 2>&1; then
+if [[ "$TERM" != "dumb" ]] && command -v starship >/dev/null 2>&1; then
     eval "$(starship init zsh)"
 fi
 
@@ -688,7 +688,7 @@ export PATH="$HOME/.local/bin:$PATH"
 [ -s "$HOME/.config/envman/load.sh" ] && source "$HOME/.config/envman/load.sh"
 
 # ── Smart Auto-run Fastfetch on Shell Launch ──
-if [[ -o interactive ]] && [[ -t 1 ]] && command -v fastfetch >/dev/null 2>&1; then
+if [[ -o interactive ]] && [[ -t 1 ]] && [[ "$TERM" != "dumb" ]] && command -v fastfetch >/dev/null 2>&1; then
     # Skip running inside tmux sessions to avoid cluttering split panes
     if [[ -z "$TMUX" ]]; then
         # Keep the startup summary static; use `ffw` for the independent animation pane.
