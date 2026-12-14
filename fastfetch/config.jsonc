@@ -2,13 +2,13 @@
 {
   "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
   "logo": {
-    "type": "kitty",
-    "source": "~/.config/fastfetch/arch.png",
+    "type": "builtin",
+    "source": "arch",
     "height": 16,
     "padding": {
       "top": 1,
       "left": 0,
-      "right": 0
+      "right": 8
     }
   },
   "display": {
@@ -70,8 +70,8 @@
     {
       "type": "gpu",
       "key": "{#38;2;122;162;247}│  {#38;2;158;206;106}󰢮 GPU ",
-      "detectionMethod": "pci",
-      "format": "{name<40} {type<13}{#38;2;122;162;247}│"
+      "detectionMethod": "auto",
+      "format": "{name<28} {type<13}            {#38;2;122;162;247}│"
     },
     {
       "type": "memory",
@@ -88,7 +88,7 @@
       "percent": {
         "type": 3
       },
-      "format": "{size-used<11} / {size-total<12} {size-percentage<9} | {filesystem<15}{#38;2;122;162;247}│"
+      "format": "{size-used<11} / {size-total<12} {size-percentage<5}    | {filesystem<15}{#38;2;122;162;247}│"
     },
     {
       "type": "battery",
