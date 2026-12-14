@@ -5,7 +5,7 @@ add_newline = false
 scan_timeout = 10
 command_timeout = 500
 
-format = """[╭──](bold #7aa2f7) ($username$hostname )$directory([─ ](bold #7aa2f7)$git_branch)($git_status)$status
+format = """[╭──](bold #7aa2f7) ($username$hostname )$directory([─ ](bold #7aa2f7)$git_branch)($git_state)($git_status)$status
 $character"""
 
 right_format = """$python$nodejs$cmd_duration"""
@@ -50,6 +50,17 @@ truncate_to_repo = false
 style = "bold #bb9af7"
 format = '[\(󰘬 $branch\)]($style) '
 symbol = "󰘬 "
+
+[git_state]
+style = "bold #f7768e"
+format = '([$state( $progress_current/$progress_total)]($style) )'
+rebase = "REBASING"
+merge = "MERGING"
+revert = "REVERTING"
+cherry_pick = "CHERRY-PICKING"
+bisect = "BISECTING"
+am = "AM"
+am_or_rebase = "AM/REBASE"
 
 [git_status]
 style = "bold #e0af68"

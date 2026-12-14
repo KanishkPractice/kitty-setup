@@ -310,6 +310,7 @@ fi
 deploy "$SCRIPT_DIR/.tmux.conf" "$TARGET_HOME/.tmux.conf"
 deploy "$SCRIPT_DIR/fastfetch/config.jsonc" "$TARGET_HOME/.config/fastfetch/config.jsonc"
 deploy "$SCRIPT_DIR/fastfetch/arch.png" "$TARGET_HOME/.config/fastfetch/arch.png"
+deploy "$SCRIPT_DIR/fastfetch/arch.txt" "$TARGET_HOME/.config/fastfetch/arch.txt"
 
 if [[ -d "$SCRIPT_DIR/btop" ]]; then
     while IFS= read -r -d '' file; do

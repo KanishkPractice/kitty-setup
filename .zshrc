@@ -692,13 +692,19 @@ if [[ -o interactive ]] && [[ -t 1 ]] && [[ "$TERM" != "dumb" ]] && command -v f
     # Skip running inside tmux sessions to avoid cluttering split panes
     if [[ -z "$TMUX" ]]; then
         # Keep the startup summary static; use `ffw` for the independent animation pane.
-        local _cols=$(tput cols 2>/dev/null || echo 100)
-        if (( _cols < 70 )); then
-            command fastfetch --logo none
-        elif (( _cols < 100 )); then
-            command fastfetch --logo arch_small
-        else
+        # The widths below are the real output widths: 68 without a logo,
+        # 90 with arch_small, and 113 with the full logo. Keep a small margin
+        # so the cards never wrap and break the borders.
+        local _cols=${COLUMNS:-0}
+        if (( _cols <= 0 )); then
+            _cols=$(tput cols 2>/dev/null || echo 0)
+        fi
+        if (( _cols >= 116 )); then
             command fastfetch
+        elif (( _cols >= 92 )); then
+            command fastfetch --logo arch_small --logo-type builtin
+        else
+            command fastfetch --logo none
         fi
     fi
 fi
