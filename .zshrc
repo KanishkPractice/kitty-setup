@@ -692,19 +692,25 @@ if [[ -o interactive ]] && [[ -t 1 ]] && [[ "$TERM" != "dumb" ]] && command -v f
     # Skip running inside tmux sessions to avoid cluttering split panes
     if [[ -z "$TMUX" ]]; then
         # Keep the startup summary static; use `ffw` for the independent animation pane.
-        # The widths below are the real output widths: 68 without a logo,
-        # 90 with arch_small, and 113 with the full logo. Keep a small margin
-        # so the cards never wrap and break the borders.
-        local _cols=${COLUMNS:-0}
-        if (( _cols <= 0 )); then
-            _cols=$(tput cols 2>/dev/null || echo 0)
+        # Real widths: the logo art takes 37 columns and each card takes 104.
+        # Logo + padding + cards need 145 columns. We grow the gap to fill the window.
+        # We grow the space between them to fill the window, and fall back to
+        # no logo (104 columns) and then to the compact config (68).
+        local _cols
+        _cols=$(stty size 2>/dev/null | awk '{print $2}')
+        [[ -z "$_cols" ]] && _cols=$(tput cols 2>/dev/null)
+        if [[ -z "$_cols" ]] || (( _cols <= 0 )); then
+            _cols=${COLUMNS:-0}
         fi
-        if (( _cols >= 116 )); then
-            command fastfetch
-        elif (( _cols >= 92 )); then
-            command fastfetch --logo arch_small --logo-type builtin
-        else
+        if (( _cols >= 145 )); then
+            local _pad=$(( _cols - 142 ))
+            (( _pad > 40 )) && _pad=40
+            (( _pad < 3 )) && _pad=3
+            command fastfetch --logo-padding-right $_pad
+        elif (( _cols >= 105 )); then
             command fastfetch --logo none
+        else
+            command fastfetch --config "$HOME/.config/fastfetch/config-compact.jsonc"
         fi
     fi
 fi

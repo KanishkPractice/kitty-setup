@@ -173,6 +173,7 @@ main() {
 
     # Fastfetch
     remove_managed_file "$SCRIPT_DIR/fastfetch/config.jsonc" "$TARGET_HOME/.config/fastfetch/config.jsonc" "Fastfetch config"
+    remove_managed_file "$SCRIPT_DIR/fastfetch/config-compact.jsonc" "$TARGET_HOME/.config/fastfetch/config-compact.jsonc" "Fastfetch compact config"
     remove_managed_file "$SCRIPT_DIR/fastfetch/arch.png" "$TARGET_HOME/.config/fastfetch/arch.png" "Fastfetch emblem"
     remove_managed_file "$SCRIPT_DIR/fastfetch/arch.txt" "$TARGET_HOME/.config/fastfetch/arch.txt" "Fastfetch logo"
 
