@@ -161,7 +161,40 @@ fi
 command -v helix >/dev/null 2>&1 && alias hx='helix'
 
 alias fastfetch='command fastfetch'
-alias ff='command fastfetch'
+_ff_smart() {
+    if [ "$#" -gt 0 ]; then
+        command fastfetch "$@"
+        return
+    fi
+    _ff_cols=$(stty size 2>/dev/null | awk '{print $2}')
+    [ -z "$_ff_cols" ] && _ff_cols=$(tput cols 2>/dev/null)
+    if [ -z "$_ff_cols" ] || [ "$_ff_cols" -le 0 ] 2>/dev/null; then
+        _ff_cols=${COLUMNS:-0}
+    fi
+    if [ "$_ff_cols" -ge 156 ] 2>/dev/null; then
+        _ff_cmd="fastfetch"
+    elif [ "$_ff_cols" -ge 145 ] 2>/dev/null; then
+        _ff_cmd="fastfetch --logo-padding-right $(( _ff_cols - 142 ))"
+    elif [ "$_ff_cols" -ge 105 ] 2>/dev/null; then
+        _ff_cmd="fastfetch --logo none"
+    else
+        _ff_cmd="fastfetch --config $HOME/.config/fastfetch/config-compact.jsonc"
+    fi
+    if command -v script >/dev/null 2>&1; then
+        _ff_out=$(script -qefc "$_ff_cmd" /dev/null 2>/dev/null)
+        printf '\e[?25l'
+        while IFS= read -r _ff_line; do
+            printf '%s\n' "$_ff_line"
+            sleep 0.01
+        done <<< "$_ff_out"
+        printf '\e[?25h'
+        unset _ff_out _ff_line
+    else
+        eval "command $_ff_cmd"
+    fi
+    unset _ff_cols _ff_cmd
+}
+alias ff='_ff_smart'
 alias ffw='command fastfetch --watch 1'
 
 # Kitty terminal features (image protocol, SSH, sessions)
@@ -491,27 +524,9 @@ fi
 [ -s "$HOME/.config/envman/load.sh" ] && source "$HOME/.config/envman/load.sh"
 
 # ── Auto-run Fastfetch on Shell Launch ──
-# Real widths: the logo art takes 37 columns and each card takes 104.
-# Logo + padding + cards need 145 columns. We grow the gap to fill the window,
-# and fall back to no logo (104 columns) and then to the compact config (68).
 if [[ $- == *i* ]] && [[ -t 1 ]] && [[ "$TERM" != "dumb" ]] && command -v fastfetch >/dev/null 2>&1; then
     if [[ -z "$TMUX" ]]; then
-        _ff_cols=$(stty size 2>/dev/null | awk '{print $2}')
-        [[ -z "$_ff_cols" ]] && _ff_cols=$(tput cols 2>/dev/null)
-        if [[ -z "$_ff_cols" ]] || (( _ff_cols <= 0 )); then
-            _ff_cols=${COLUMNS:-0}
-        fi
-        if (( _ff_cols >= 145 )); then
-            _ff_pad=$(( _ff_cols - 142 ))
-            (( _ff_pad > 40 )) && _ff_pad=40
-            (( _ff_pad < 3 )) && _ff_pad=3
-            command fastfetch --logo-padding-right "$_ff_pad"
-        elif (( _ff_cols >= 105 )); then
-            command fastfetch --logo none
-        else
-            command fastfetch --config "$HOME/.config/fastfetch/config-compact.jsonc"
-        fi
-        unset _ff_cols _ff_pad
+        _ff_smart
     fi
 fi
 

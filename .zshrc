@@ -344,7 +344,40 @@ if [[ "$TERM" == "xterm-kitty" || -n "$KITTY_PID" ]]; then
 fi
 
 # Fastfetch
-alias ff='command fastfetch'
+_ff_smart() {
+    if (( $# > 0 )); then
+        command fastfetch "$@"
+        return
+    fi
+    local _cols _cmd
+    _cols=$(stty size 2>/dev/null | awk '{print $2}')
+    [[ -z "$_cols" ]] && _cols=$(tput cols 2>/dev/null)
+    if [[ -z "$_cols" ]] || (( _cols <= 0 )); then
+        _cols=${COLUMNS:-0}
+    fi
+    if (( _cols >= 156 )); then
+        _cmd="fastfetch"
+    elif (( _cols >= 145 )); then
+        _cmd="fastfetch --logo-padding-right $(( _cols - 142 ))"
+    elif (( _cols >= 105 )); then
+        _cmd="fastfetch --logo none"
+    else
+        _cmd="fastfetch --config $HOME/.config/fastfetch/config-compact.jsonc"
+    fi
+    if command -v script >/dev/null 2>&1; then
+        local _out _line
+        _out=$(script -qefc "$_cmd" /dev/null 2>/dev/null)
+        printf '\e[?25l'
+        while IFS= read -r _line; do
+            printf '%s\n' "$_line"
+            sleep 0.01
+        done <<< "$_out"
+        printf '\e[?25h'
+    else
+        eval "command $_cmd"
+    fi
+}
+alias ff='_ff_smart'
 ffw() {
     local _ff_bin
     _ff_bin=$(whence -p fastfetch 2>/dev/null) || return 127
@@ -691,27 +724,7 @@ export PATH="$HOME/.local/bin:$PATH"
 if [[ -o interactive ]] && [[ -t 1 ]] && [[ "$TERM" != "dumb" ]] && command -v fastfetch >/dev/null 2>&1; then
     # Skip running inside tmux sessions to avoid cluttering split panes
     if [[ -z "$TMUX" ]]; then
-        # Keep the startup summary static; use `ffw` for the independent animation pane.
-        # Real widths: the logo art takes 37 columns and each card takes 104.
-        # Logo + padding + cards need 145 columns. We grow the gap to fill the window.
-        # We grow the space between them to fill the window, and fall back to
-        # no logo (104 columns) and then to the compact config (68).
-        local _cols
-        _cols=$(stty size 2>/dev/null | awk '{print $2}')
-        [[ -z "$_cols" ]] && _cols=$(tput cols 2>/dev/null)
-        if [[ -z "$_cols" ]] || (( _cols <= 0 )); then
-            _cols=${COLUMNS:-0}
-        fi
-        if (( _cols >= 145 )); then
-            local _pad=$(( _cols - 142 ))
-            (( _pad > 40 )) && _pad=40
-            (( _pad < 3 )) && _pad=3
-            command fastfetch --logo-padding-right $_pad
-        elif (( _cols >= 105 )); then
-            command fastfetch --logo none
-        else
-            command fastfetch --config "$HOME/.config/fastfetch/config-compact.jsonc"
-        fi
+        _ff_smart
     fi
 fi
 export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-agent.socket"
