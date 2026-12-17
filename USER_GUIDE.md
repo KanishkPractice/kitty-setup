@@ -4,7 +4,7 @@ Install the complete setup by running `./install.sh` from this directory. It che
 
 ## Kitty
 
-The terminal background features transparent rendering (`0.85` opacity with `20` blur), including cmatrix's themed background cells, a floating rounded pill tab bar, animated cursor trails, and `JetBrainsMono Nerd Font Mono` at `13 pt` (with modern font alternatives commented in `kitty.conf` and Fantasque Nerd Font bundled). The color palette follows **Tokyo Night Storm**, with sapphire blue and purple accents. Starship uses a right-facing arrow for both successful and failed commands. Adjust opacity on the fly using `Ctrl+Shift+A` then `M` (increase), `L` (decrease), `D` (default), or `1` (solid).
+The terminal background features transparent black-glass rendering (`0.6` opacity with `24` blur), including cmatrix's themed background cells, a floating rounded pill tab bar, animated cursor trails, and `JetBrainsMono Nerd Font Mono` at `13 pt` (with modern font alternatives commented in `kitty.conf` and Fantasque Nerd Font bundled). The color palette uses a vivid **Tokyo Night Storm** theme over a `#000000` background, with sapphire blue and purple accents. Starship uses a right-facing arrow for both successful and failed commands. Adjust opacity on the fly using `Ctrl+Shift+A` then `M` (increase), `L` (decrease), `D` (default), or `1` (solid).
 
 | Shortcut | Action |
 | --- | --- |
@@ -33,7 +33,8 @@ The terminal background features transparent rendering (`0.85` opacity with `20`
 * **Neovim Scrollback Pager**: Press `Ctrl+Shift+S` to dump terminal history directly into Neovim with full colors, search (`/`), and visual selection (`q` exits).
 * **Smart Tab Bar Visibility**: Change `tab_bar_min_tabs 1` (always-on dock) to `2` in `~/.config/kitty/kitty.conf` to auto-hide the pill bar until a second tab is created.
 * **Seamless Remote SSH (`kssh`)**: Use `kssh user@host` (or `kitten ssh`) to automatically sync Kitty terminfo and enable clipboard forwarding on remote machines.
-* **Independent Fastfetch animation (`ffw`)**: Opens the rotating distro ASCII logo (`--logo auto`) in a separate Kitty split while keeping keyboard focus in your current shell. Switch to the animation pane and press `Ctrl+C` to close it.
+* **Smart Fastfetch Dashboard (`ff` / `ffw`)**: Shell launch and `ff` adapt to terminal width (centered Arch logo + 104-column cards, no-logo cards, or 68-column compact cards) with a cascade reveal, semantic usage bars, CPU/GPU temps, Wi-Fi, and MPRIS media info. `ffw` opens a live-updating Fastfetch split while keeping keyboard focus in your current shell.
+* **Colorful CLI & Repo Tools**: `cat` (`bat -pp`) and `catp` (`bat`) syntax-highlight files, `ls`/`ll`/`la`/`lt` use `eza --icons --git`, `grep`/`diff`/`ip` enable color by default, `grc` colorizes system commands (`df`, `free`, `ps`, `ping`, etc.), `of` runs `onefetch` for git repo summaries, and `lolcat` adds rainbow output.
 * **Inline Image & Media Rendering**: Use `icat <image>` or `img <image>` to render high-res images directly in the terminal, or click any image link to preview in an overlay.
 
 ## Helix Editor (`hx`)

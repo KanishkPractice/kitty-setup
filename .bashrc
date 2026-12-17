@@ -146,10 +146,18 @@ alias path='echo $PATH | tr ":" "\n"'
 
 # bat (Modern cat replacement & syntax-highlighted man pager)
 if command -v bat >/dev/null 2>&1; then
+    alias cat='bat -pp'
     alias catp='bat'
     export MANPAGER="sh -c 'col -bx | bat -l man -p'"
     export MANROFFOPT="-c"
 fi
+
+# Colorful CLI defaults & optional tools (grc, onefetch)
+alias grep='grep --color=auto'
+alias diff='diff --color=auto'
+alias ip='ip -color=auto'
+[[ -s /etc/grc.bashrc ]] && source /etc/grc.bashrc
+command -v onefetch >/dev/null 2>&1 && alias of='onefetch'
 
 # Editor
 if command -v nvim >/dev/null 2>&1; then
@@ -363,6 +371,9 @@ install-tools() {
         ["fastfetch"]="fastfetch (System information)"
         ["tmux"]="tmux (Terminal multiplexer)"
         ["lazygit"]="lazygit (Git TUI)"
+        ["grc"]="grc (Generic CLI output colouriser)"
+        ["onefetch"]="onefetch (Git repository summary)"
+        ["lolcat"]="lolcat (Rainbow text output)"
     )
 
     echo -e "\033[1;36m━━ Modern CLI Tools Status ━━\033[0m"
