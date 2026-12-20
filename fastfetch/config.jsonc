@@ -88,7 +88,7 @@
       "type": "cpu",
       "key": "{#38;2;125;207;255}│  {#38;2;122;162;247}󰻠 {#38;2;86;95;137}CPU  ",
       "temp": true,
-      "format": "{name<30}  ({cores-logical>2}) @ {freq-max<20}  {temperature<30}{#38;2;125;207;255}│"
+      "format": "{name<30}  ({cores-logical>2}) @ {freq-max<20}  {temperature<29}{#38;2;125;207;255}│"
     },
     {
       "type": "cpuusage",
@@ -105,7 +105,7 @@
       "type": "gpu",
       "key": "{#38;2;125;207;255}│  {#38;2;158;206;106}󰢮 {#38;2;86;95;137}GPU  ",
       "temp": true,
-      "format": "{name<30}  {type<27}  {temperature<30}{#38;2;125;207;255}│",
+      "format": "{name<30}  {type<27}  {temperature<29}{#38;2;125;207;255}│",
       "detectionMethod": "auto"
     },
     {

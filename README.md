@@ -1,6 +1,6 @@
 # Kitty setup
 
-A terminal setup with Kitty, Zsh, Starship, Neovim, Fastfetch, and colorful command-line tools for Arch Linux and Fedora. Kitty uses a translucent pure-black glass background (`0.6` opacity with `24` blur) and vivid Tokyo Night Storm colors, a right-facing Starship prompt arrow, and JetBrainsMono Nerd Font Mono (with the bundled Fantasque Nerd Font also deployed).
+A terminal setup with Kitty, Zsh, Starship, Neovim, Fastfetch, and colorful command-line tools for Arch Linux and Fedora. Kitty uses an opaque pure-black background (`1.0` opacity) and vivid Tokyo Night Storm colors, a right-facing Starship prompt arrow, and JetBrainsMono Nerd Font Mono (with the bundled Fantasque Nerd Font also deployed).
 
 Shell startup and `ff` run a width-aware Fastfetch card dashboard with cascade animation (`ffw` opens a live-updating split), `cat` uses `bat -pp` for syntax highlighting, `grep`/`diff`/`ip` use colored output, `grc` colorizes system commands, `of` runs `onefetch` in git repos, and `lolcat` is available for rainbow output.
 

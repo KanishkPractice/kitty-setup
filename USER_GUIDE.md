@@ -4,7 +4,7 @@ Install the complete setup by running `./install.sh` from this directory. It che
 
 ## Kitty
 
-The terminal background features transparent black-glass rendering (`0.6` opacity with `24` blur), including cmatrix's themed background cells, a floating rounded pill tab bar, animated cursor trails, and `JetBrainsMono Nerd Font Mono` at `13 pt` (with modern font alternatives commented in `kitty.conf` and Fantasque Nerd Font bundled). The color palette uses a vivid **Tokyo Night Storm** theme over a `#000000` background, with sapphire blue and purple accents. Starship uses a right-facing arrow for both successful and failed commands. Adjust opacity on the fly using `Ctrl+Shift+A` then `M` (increase), `L` (decrease), `D` (default), or `1` (solid).
+The terminal uses a solid black background by default (`1.0` opacity), with cmatrix's themed background cells, a floating rounded pill tab bar, animated cursor trails, and `JetBrainsMono Nerd Font Mono` at `13 pt` (with modern font alternatives commented in `kitty.conf` and Fantasque Nerd Font bundled). The color palette uses a vivid **Tokyo Night Storm** theme over a `#000000` background, with sapphire blue and purple accents. Starship uses a right-facing arrow for both successful and failed commands. Adjust opacity on the fly using `Ctrl+Shift+A` then `M` (increase), `L` (decrease), `D` (default), or `1` (solid).
 
 | Shortcut | Action |
 | --- | --- |
