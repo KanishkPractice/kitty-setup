@@ -1,6 +1,6 @@
 # Kitty setup
 
-A terminal setup with Kitty, Zsh, Starship, Neovim, Fastfetch, and colorful command-line tools for Arch Linux and Fedora. Kitty uses an opaque pure-black background (`1.0` opacity) and vivid Tokyo Night Storm colors, a right-facing Starship prompt arrow, and JetBrainsMono Nerd Font Mono (with the bundled Fantasque Nerd Font also deployed).
+A terminal setup with Kitty, Zsh, Starship, Neovim, Fastfetch, and colorful command-line tools for Arch Linux and Fedora. Kitty uses an opaque pure-black background (`1.0` opacity) and vivid Tokyo Night Storm colors, a right-facing Starship prompt arrow, and JetBrainsMono Nerd Font (with the bundled Fantasque Nerd Font also deployed).
 
 Shell startup and `ff` run a width-aware Fastfetch card dashboard with cascade animation (`ffw` opens a live-updating split), `cat` uses `bat -pp` for syntax highlighting, `grep`/`diff`/`ip` use colored output, `grc` colorizes system commands, `of` runs `onefetch` in git repos, and `lolcat` is available for rainbow output.
 
@@ -20,7 +20,7 @@ To run without interactive prompts, pass the `-y` or `--yes` flag (`./install.sh
 
 `Ctrl+Shift+Enter` creates a horizontal split; `Ctrl+Shift+-` creates a vertical split. Use `Ctrl+Shift+H/J/K/L` to move between panes, `Ctrl+Shift+T` for a tab, `Alt+1..9` to switch tabs, and `Ctrl+Shift+F5` to reload Kitty's config.
 
-Use `Ctrl+Shift+A` followed by `M` or `L` to adjust background opacity on the fly.
+Use `Ctrl+Shift+A` followed by `M` or `L` to adjust background opacity on the fly. Run `dev` in a shell to open a new Kitty window loaded with `~/.config/kitty/sessions/dev.session`.
 
 ## System updates
 

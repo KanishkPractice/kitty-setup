@@ -348,6 +348,8 @@ if [[ "$TERM" == "xterm-kitty" || -n "$KITTY_PID" ]]; then
     alias themes='kitten themes'
     alias kunicode='kitten unicode_input'
     alias kshow='kitten show_key'
+    alias kgrep='kitten hyperlinked_grep'
+    alias kclip='kitten clipboard'
     alias dev='kitty --session ~/.config/kitty/sessions/dev.session &>/dev/null &'
 fi
 

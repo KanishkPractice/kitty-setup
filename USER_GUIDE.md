@@ -4,7 +4,7 @@ Install the complete setup by running `./install.sh` from this directory. It che
 
 ## Kitty
 
-The terminal uses a solid black background by default (`1.0` opacity), with cmatrix's themed background cells, a floating rounded pill tab bar, animated cursor trails, and `JetBrainsMono Nerd Font Mono` at `13 pt` (with modern font alternatives commented in `kitty.conf` and Fantasque Nerd Font bundled). The color palette uses a vivid **Tokyo Night Storm** theme over a `#000000` background, with sapphire blue and purple accents. Starship uses a right-facing arrow for both successful and failed commands. Adjust opacity on the fly using `Ctrl+Shift+A` then `M` (increase), `L` (decrease), `D` (default), or `1` (solid).
+The terminal uses a solid black background by default (`1.0` opacity), with cmatrix's themed background cells, a floating rounded pill tab bar, and `JetBrainsMono Nerd Font` at `13 pt` with a slashed zero (modern font alternatives are commented in `kitty.conf` and Fantasque Nerd Font is bundled). The color palette uses a vivid **Tokyo Night Storm** theme over a `#000000` background, with sapphire blue and purple accents. Starship uses a right-facing arrow for both successful and failed commands. Adjust opacity on the fly using `Ctrl+Shift+A` then `M` (increase), `L` (decrease), `D` (default), or `1` (solid).
 
 | Shortcut | Action |
 | --- | --- |
@@ -36,6 +36,8 @@ The terminal uses a solid black background by default (`1.0` opacity), with cmat
 * **Smart Fastfetch Dashboard (`ff` / `ffw`)**: Shell launch and `ff` adapt to terminal width (centered Arch logo + 104-column cards, no-logo cards, or 68-column compact cards) with a cascade reveal, semantic usage bars, CPU/GPU temps, Wi-Fi, and MPRIS media info. `ffw` opens a live-updating Fastfetch split while keeping keyboard focus in your current shell.
 * **Colorful CLI & Repo Tools**: `cat` (`bat -pp`) and `catp` (`bat`) syntax-highlight files, `ls`/`ll`/`la`/`lt` use `eza --icons --git`, `grep`/`diff`/`ip` enable color by default, `grc` colorizes system commands (`df`, `free`, `ps`, `ping`, etc.), `of` runs `onefetch` for git repo summaries, and `lolcat` adds rainbow output.
 * **Inline Image & Media Rendering**: Use `icat <image>` or `img <image>` to render high-res images directly in the terminal, or click any image link to preview in an overlay.
+* **Workspace Session (`dev`)**: Run `dev` to open a Kitty window from `~/.config/kitty/sessions/dev.session`; edit that file to define your standard tabs, splits, and programs.
+* **Extra Kittens**: `kgrep <pattern>` runs ripgrep with clickable links (`kitten hyperlinked_grep`), and `kclip <file>` copies text or images to the system clipboard (`kitten clipboard`).
 
 ## Helix Editor (`hx`)
 

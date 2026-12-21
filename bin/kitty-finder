@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Interactive file finder for kitty (Ctrl+Shift+F).
+# A file opens in Neovim; a directory opens in a new kitty tab.
+
+set -uo pipefail
+
+selected="$(
+    if command -v fd >/dev/null 2>&1; then
+        fd --hidden --exclude .git
+    else
+        find . -maxdepth 4 -not -path '*/.git*'
+    fi | fzf --preview '
+        if [ -d {} ]; then
+            eza --tree --level=2 --icons --color=always {} 2>/dev/null || ls -la {}
+        else
+            bat --style=numbers --color=always --line-range :300 {} 2>/dev/null || cat {}
+        fi
+    '
+)" || exit 0
+
+[ -n "$selected" ] || exit 0
+
+if [ -d "$selected" ]; then
+    abs_dir="$(cd "$selected" && pwd)"
+    kitten @ launch --type=tab --cwd="$abs_dir" >/dev/null 2>&1 || (cd "$abs_dir" && exec "${SHELL:-sh}")
+else
+    exec nvim "$selected"
+fi

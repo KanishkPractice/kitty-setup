@@ -277,10 +277,10 @@ for plugin in "${plugins[@]}"; do
 done
 
 info "Installing Kitty, shell, and application configs"
-for file in "$SCRIPT_DIR"/kitty/*.conf "$SCRIPT_DIR"/kitty/*.py; do
-    [[ -f "$file" ]] || continue
-    deploy "$file" "$TARGET_HOME/.config/kitty/$(basename "$file")"
-done
+while IFS= read -r -d '' file; do
+    rel="${file#"$SCRIPT_DIR/kitty/"}"
+    deploy "$file" "$TARGET_HOME/.config/kitty/$rel"
+done < <(find "$SCRIPT_DIR/kitty" -type f ! -path '*/backup-*' -print0)
 
 for file in "$SCRIPT_DIR"/bin/*; do
     [[ -f "$file" ]] && deploy "$file" "$USER_BIN/${file##*/}" 0755

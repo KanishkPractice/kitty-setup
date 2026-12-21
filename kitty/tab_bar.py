@@ -69,6 +69,27 @@ ICON_MAP = {
 }
 
 HOME = os.path.expanduser('~')
+SHELLS = ('zsh', 'bash', 'fish', 'sh', 'dash', 'ksh', 'nu', 'elvish')
+EDITORS = ('nvim', 'vim', 'helix', 'hx')
+
+
+def get_app_name(exe_lower: str, cmd_name: str) -> str:
+    """Prefer the real foreground process; fall back to the title token."""
+    if exe_lower in ICON_MAP:
+        return exe_lower
+    if cmd_name in ICON_MAP:
+        return cmd_name
+    return exe_lower or cmd_name
+
+
+def get_file_label(raw_title: str) -> str:
+    cleaned = raw_title.replace(' - NVIM', '').replace(' [No Name]', '').strip()
+    if not cleaned:
+        return ''
+    first = os.path.basename(cleaned.split()[0])
+    if first.lower() in EDITORS or first.startswith('-'):
+        return ''
+    return first
 
 
 def get_tab_title(tab: TabBarData) -> str:
@@ -93,38 +114,33 @@ def get_tab_title(tab: TabBarData) -> str:
     # Extract command name from title if running a command
     cmd_token = raw_title.split()[0] if raw_title else exe_lower
     cmd_name = os.path.basename(cmd_token).lower()
+    app = get_app_name(exe_lower, cmd_name)
 
-    # 1. Active CLI command / application detection
-    if cmd_name in ICON_MAP and cmd_name not in ('zsh', 'bash', 'fish', 'sh'):
-        icon = ICON_MAP[cmd_name]
-        label = cmd_name
-    # 2. Editors: show clean file name if available
-    elif cmd_name in ('nvim', 'vim', 'helix', 'hx'):
-        icon = ICON_MAP.get(cmd_name, '')
-        parts = raw_title.replace(' - NVIM', '').replace(' [No Name]', '').split()
-        if len(parts) > 1 and not parts[-1].startswith('-'):
-            file_name = os.path.basename(parts[-1])
-            label = file_name if file_name and file_name.lower() != cmd_name else cmd_name
-        else:
-            label = cmd_name
-    # 3. Path in title (~/Desktop, /etc, etc.)
+    # 1. Active CLI command / application (real process first, title as fallback)
+    if app in ICON_MAP and app not in SHELLS:
+        icon = ICON_MAP[app]
+        label = app
+        # Editors: show the file name when the title carries one
+        if app in EDITORS:
+            label = get_file_label(raw_title) or app
+    # 2. Directory title in an idle shell (e.g. ~/Desktop, /etc)
     elif raw_title.startswith('~') or raw_title.startswith('/'):
         clean_path = raw_title.rstrip('/')
-        folder = os.path.basename(clean_path) if clean_path not in ('~', '/') else '~'
+        folder = os.path.basename(clean_path) if clean_path not in ('~', '/') else clean_path
         icon = '󰉋'
         label = folder
-    # 4. Idle in shell: show current working directory folder
-    elif not raw_title or raw_title.lower() in ('zsh', 'bash', 'fish', 'sh') or exe_lower in ('zsh', 'bash', 'fish', 'sh'):
+    # 3. Idle in shell: show current working directory folder
+    elif not raw_title or cmd_name in SHELLS or exe_lower in SHELLS or not exe_lower:
         if not cwd or cwd == HOME:
             folder = '~'
         else:
             folder = os.path.basename(cwd.rstrip('/')) or '~'
         icon = '󰉋'
         label = folder
-    # 5. Fallback: clean command name without raw flags
+    # 4. Fallback: generic icon with the command name
     else:
-        icon = ICON_MAP.get(cmd_name, '󰆍')
-        label = cmd_name or raw_title
+        icon = ICON_MAP.get(app, '󰆍')
+        label = app or raw_title
 
     if len(label) > 18:
         label = label[:17] + '…'
@@ -159,9 +175,10 @@ def draw_tab(
     badge = INDEX_BADGES[index - 1] if 1 <= index <= len(INDEX_BADGES) else str(index)
     content = get_tab_title(tab)
 
+    inner_pad = 1
     if max_tab_length > 0:
         spacer_len = 0 if is_last else 2
-        overhead = 1 + len(badge) + 2 + 1 + spacer_len
+        overhead = 1 + len(badge) + 2 + 1 + (2 * inner_pad) + spacer_len
         available = max_tab_length - overhead
         if available <= 0:
             content = ''
@@ -174,11 +191,11 @@ def draw_tab(
     screen.cursor.bold = False
     screen.draw('')
 
-    # Pill body (index badge + icon + label)
+    # Pill body (index badge + icon + label) with inner padding
     screen.cursor.bg = bg
     screen.cursor.fg = fg
     screen.cursor.bold = tab.is_active
-    screen.draw(f'{badge}  {content}')
+    screen.draw(f' {badge}  {content} ')
 
     # Right rounded cap () with 0 background for seamless transparency
     screen.cursor.bg = 0

@@ -1,0 +1,11 @@
+# Kitty session for the `dev` alias:
+#   dev   ->  kitty --session ~/.config/kitty/sessions/dev.session
+# Docs: https://sw.kovidgoyal.net/kitty/sessions/
+#
+# Uncomment `launch` lines you want; each `launch` after the first splits the
+# current tab, and each `new_tab` starts a fresh tab.
+
+new_tab "dev"
+layout tall
+cd ~
+launch zsh --login
