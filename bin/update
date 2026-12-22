@@ -262,6 +262,25 @@ progress_bar() {
     progress_bar_pct "$pct" "$width" "$fclr" "$phase"
 }
 
+# Rosé Pine segmented bar for the main workflow tracker.
+# Usage: segmented_progress pct [width] [phase]
+segmented_progress() {
+    local pct=${1:-0} width=${2:-14} phase=${3:-0}
+    (( pct < 0 )) && pct=0
+    (( pct > 100 )) && pct=100
+    local filled=$(( pct * width / 100 )) i color
+    local -a colors=("$AQUA" "$LAVENDER" "$MINT")
+    for (( i=0; i<width; i++ )); do
+        if (( i < filled )); then
+            color=${colors[$(( (i + phase) / 5 % ${#colors[@]} ))]}
+            printf '%b▰' "$color"
+        else
+            printf '%b▱' "$RULE_CLR"
+        fi
+    done
+    printf '%b %3d%%%b' "$NC" "$pct" "$NC"
+}
+
 # Smooth looping truecolor gradient characters
 # Usage: _gradient_chars count char [phase 0..3999]
 _gradient_chars() {
@@ -700,7 +719,7 @@ section() {
             if [ "$has_bar" = true ]; then
                 cur_pct=$(( prev_pct + (total_pct - prev_pct) * f / frames ))
                 phase=$(( f * 2 ))
-                right=$(progress_bar_pct "$cur_pct" "$bar_w" "$AQUA" "$phase")
+                right=$(segmented_progress "$cur_pct" "$bar_w" "$phase")
                 pad=$(( RULE_W - base_w - shown - right_w ))
                 (( pad < 2 )) && pad=2
                 printf '\r\033[2K  %b%*s%b' "$left" "$pad" "" "$right"
@@ -715,7 +734,7 @@ section() {
     local left="${left_prefix}${badge_prefix}${title_style}${title}${NC}"
     if [ "$has_bar" = true ]; then
         local right final_pad
-        right=$(progress_bar_pct "$total_pct" "$bar_w" "$AQUA")
+        right=$(segmented_progress "$total_pct" "$bar_w")
         final_pad=$(( RULE_W - base_w - title_len - right_w ))
         (( final_pad < 2 )) && final_pad=2
         printf '  %b%*s%b' "$left" "$final_pad" "" "$right"
