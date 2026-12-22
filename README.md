@@ -1,6 +1,6 @@
 # Kitty Setup
 
-A Rosé Pine themed terminal and CLI setup for Arch Linux and Fedora. It configures Kitty, Zsh, Starship, Neovim, Helix, btop, bat, and Fastfetch with a translucent terminal background and matching colors.
+A Rosé Pine terminal and CLI setup for Arch Linux and Fedora. It configures Kitty, Zsh, Starship, Neovim, Helix, btop, bat, and Fastfetch with a matching translucent theme. Kitty uses CaskaydiaCove Nerd Font Mono at 13.5 pt; blur is disabled.
 
 ## Preview
 
@@ -14,7 +14,7 @@ cd kitty
 ./install.sh
 ```
 
-The installer checks for Arch Linux or Fedora, asks before installing packages or changing your login shell, and backs up replaced configuration files. Use `./install.sh --yes` to skip confirmation prompts. Do not run the installer with `sudo`.
+The installer checks for Arch Linux or Fedora, asks before installing packages or changing your login shell, and backs up replaced configuration files. Use `./install.sh --yes` to skip confirmation prompts. Run it as your normal user; it requests administrator access only when installing system packages.
 
 ## Fastfetch
 

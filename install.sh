@@ -234,29 +234,6 @@ if ! command -v starship >/dev/null 2>&1 && [[ ! -x "$USER_BIN/starship" ]]; the
     fi
 fi
 
-info "Installing Fantasque Nerd Font"
-font_src="$SCRIPT_DIR/fonts/fantasque-sans-mono-nerd-fonts"
-font_dst="$TARGET_HOME/.local/share/fonts/fantasque-sans-mono-nerd-fonts"
-if [[ -d "$font_src" ]]; then
-    as_user mkdir -p "$font_dst"
-    as_user find "$font_src" -maxdepth 1 -type f -name '*.ttf' -exec install -m 0644 '{}' "$font_dst/" \;
-    as_user fc-cache -f "$TARGET_HOME/.local/share/fonts" >/dev/null
-fi
-
-if ! as_user fc-list : family 2>/dev/null | grep -qi "JetBrainsMono Nerd Font"; then
-    if confirm_action "Install JetBrainsMono Nerd Font to $TARGET_HOME/.local/share/fonts?" true; then
-        info "Installing JetBrainsMono Nerd Font"
-        jb_dst="$TARGET_HOME/.local/share/fonts/JetBrainsMonoNerdFont"
-        as_user mkdir -p "$jb_dst"
-        if as_user bash -c 'curl -fsSL https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz | tar -xJ -C "$1"' _ "$jb_dst"; then
-            as_user fc-cache -f "$TARGET_HOME/.local/share/fonts" >/dev/null
-            success "JetBrainsMono Nerd Font installed."
-        else
-            warn "Could not download JetBrainsMono Nerd Font; Kitty will fall back to another font."
-        fi
-    fi
-fi
-
 info "Installing Zsh plugins"
 plugins=(
     "zsh-autosuggestions https://github.com/zsh-users/zsh-autosuggestions"
