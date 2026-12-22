@@ -59,7 +59,7 @@ _kitty_setup_fastfetch() {
         ''|*[!0-9]*) _kitty_setup_cols=0 ;;
     esac
 
-    if [ "$_kitty_setup_cols" -ge 138 ]; then
+    if [ "$_kitty_setup_cols" -ge 136 ]; then
         _kitty_setup_ff_cmd='fastfetch'
     elif [ "$_kitty_setup_cols" -ge 89 ]; then
         _kitty_setup_ff_cmd='fastfetch --logo none'
@@ -81,7 +81,7 @@ EOF
         case "$_kitty_setup_cols" in
             '') command fastfetch ;;
             *)
-                if [ "$_kitty_setup_cols" -ge 138 ]; then
+                if [ "$_kitty_setup_cols" -ge 136 ]; then
                     command fastfetch
                 elif [ "$_kitty_setup_cols" -ge 89 ]; then
                     command fastfetch --logo none
