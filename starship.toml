@@ -87,7 +87,7 @@ detect_files = ["requirements.txt", "pyproject.toml", ".python-version", "setup.
 [nodejs]
 symbol = "󰎙 "
 format = "[${symbol}${version}]($style) "
-style = "bold #9ccfd8"
+style = "bold #c4a7e7"
 detect_files = ["package.json", ".nvmrc", ".node-version"]
 
 # ── Right Side: Duration & Time ───────────────────────────────
@@ -113,4 +113,4 @@ style = "bold #eb6f92"
 [character]
 success_symbol = "[╰─❯](bold #ebbcba) "
 error_symbol   = "[╰─❯](bold #eb6f92) "
-vimcmd_symbol  = "[╰─❮](bold #9ccfd8) "
+vimcmd_symbol  = "[╰─❮](bold #c4a7e7) "

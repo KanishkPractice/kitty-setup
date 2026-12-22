@@ -15,30 +15,30 @@ theme[proc_misc]="#eb6f92"
 
 # Box outlines
 theme[cpu_box]="#ebbcba"
-theme[mem_box]="#9ccfd8"
+theme[mem_box]="#c4a7e7"
 theme[net_box]="#c4a7e7"
 theme[proc_box]="#eb6f92"
 theme[div_line]="#403d52"
 
 # Temperature graph
-theme[temp_start]="#9ccfd8"
+theme[temp_start]="#c4a7e7"
 theme[temp_mid]="#f6c177"
 theme[temp_end]="#eb6f92"
 
 # CPU graph
-theme[cpu_start]="#9ccfd8"
+theme[cpu_start]="#c4a7e7"
 theme[cpu_mid]="#c4a7e7"
 theme[cpu_end]="#eb6f92"
 
 # Memory/disk free meter
-theme[free_start]="#9ccfd8"
+theme[free_start]="#c4a7e7"
 theme[free_mid]="#ebbcba"
 theme[free_end]="#ebbcba"
 
 # Memory/disk cached meter
 theme[cached_start]="#c4a7e7"
-theme[cached_mid]="#9ccfd8"
-theme[cached_end]="#9ccfd8"
+theme[cached_mid]="#c4a7e7"
+theme[cached_end]="#c4a7e7"
 
 # Memory/disk available meter
 theme[available_start]="#ebbcba"
@@ -52,7 +52,7 @@ theme[used_end]="#eb6f92"
 
 # Network download/upload graphs
 theme[download_start]="#c4a7e7"
-theme[download_mid]="#9ccfd8"
+theme[download_mid]="#c4a7e7"
 theme[download_end]="#ebbcba"
 theme[upload_start]="#ebbcba"
 theme[upload_mid]="#f6c177"
@@ -61,7 +61,7 @@ theme[upload_end]="#eb6f92"
 # Process box gradient
 theme[process_start]="#c4a7e7"
 theme[process_mid]="#ebbcba"
-theme[process_end]="#9ccfd8"
+theme[process_end]="#c4a7e7"
 
 # Process follow/pause/banner accents
 theme[followed_fg]="#e0def4"

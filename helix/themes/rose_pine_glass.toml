@@ -4,6 +4,9 @@
 
 inherits = "rose_pine"
 
+[palette]
+foam = "#c4a7e7"
+
 # Transparent base surfaces
 "ui.background" = {}
 "ui.background.separator" = {}
@@ -18,7 +21,7 @@ inherits = "rose_pine"
 "ui.statusline" = { fg = "subtle" }
 "ui.statusline.inactive" = { fg = "muted" }
 "ui.statusline.normal" = { fg = "rose", modifiers = ["bold"] }
-"ui.statusline.insert" = { fg = "foam", modifiers = ["bold"] }
+"ui.statusline.insert" = { fg = "iris", modifiers = ["bold"] }
 "ui.statusline.select" = { fg = "iris", modifiers = ["bold"] }
 
 # Readable line numbers without backgrounds

@@ -62,8 +62,8 @@ CLEAR_LINE='\033[2K\r'
 # 24-bit Rosé Pine palette (matches kitty/theme.conf)
 ACCENT='\033[38;2;196;167;231m'
 ACCENT_BG='\033[48;2;196;167;231m'
-AQUA='\033[38;2;156;207;216m'
-AQUA_BG='\033[48;2;156;207;216m'
+AQUA='\033[38;2;196;167;231m'
+AQUA_BG='\033[48;2;196;167;231m'
 MINT='\033[38;2;235;188;186m'
 LAVENDER='\033[38;2;196;167;231m'
 PEACH='\033[38;2;246;193;119m'
@@ -293,7 +293,7 @@ _gradient_chars() {
         printf '%s' "$out"
         return 0
     fi
-    # Seamless Rosé Pine loop: foam -> iris -> rose -> gold -> foam
+    # Seamless Rosé Pine loop: iris -> rose -> gold -> iris
     local -a sr=(156 196 235 246 156)
     local -a sg=(207 167 188 193 207)
     local -a sb=(216 231 186 119 216)

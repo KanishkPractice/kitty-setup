@@ -116,7 +116,7 @@
         <key>fontStyle</key>
         <string></string>
         <key>foreground</key>
-        <string>#9ccfd8</string>
+        <string>#c4a7e7</string>
       </dict>
     </dict>
     <dict>
@@ -129,7 +129,7 @@
         <key>fontStyle</key>
         <string></string>
         <key>foreground</key>
-        <string>#9ccfd8</string>
+        <string>#c4a7e7</string>
       </dict>
     </dict>
     <dict>
@@ -259,7 +259,7 @@
         <key>fontStyle</key>
         <string>bold</string>
         <key>foreground</key>
-        <string>#9ccfd8</string>
+        <string>#c4a7e7</string>
       </dict>
     </dict>
     <dict>

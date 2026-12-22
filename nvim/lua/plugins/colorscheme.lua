@@ -8,6 +8,7 @@ return {
     opts = {
       variant = "main",
       dark_variant = "main",
+      palette = { foam = "#c4a7e7" },
       styles = {
         transparency = true,
       },

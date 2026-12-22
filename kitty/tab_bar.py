@@ -86,7 +86,7 @@ def draw_tab(draw_data, screen, tab, before, max_tab_length, index, is_last, ext
         fg = '#191724'  # Mole
     else:
         bg = '#191724'  # Mole
-        fg = '#9ccfd8'  # Foam
+        fg = '#c4a7e7'  # Foam
     badge = INDEX_BADGES[index - 1] if 1 <= index <= len(INDEX_BADGES) else str(index)
     content = get_tab_title(tab)
     inner_pad = 1
