@@ -4,7 +4,7 @@ Install the complete setup by running `./install.sh` from this directory. It che
 
 ## Kitty
 
-The terminal uses a nearly opaque **Rosé Pine** background (`0.99` opacity, no blur) over `#191724`, a floating rounded pill tab bar, and **CaskaydiaCove Nerd Font Mono** at `13 pt` with normal line spacing and a slashed zero. Arch and Fedora installers install the selected font from their package repositories. Starship uses a warm rose/gold prompt. `Ctrl+Shift+A` then `M` or `L` changes opacity; `D` restores the configured 0.99 default and `1` makes it solid.
+The terminal uses a nearly opaque **Rosé Pine** background (`0.92` opacity, no blur) over `#191724`, a floating rounded pill tab bar, and **CaskaydiaCove Nerd Font Mono** at `13 pt` with normal line spacing and a slashed zero. Arch and Fedora installers install the selected font from their package repositories. Starship uses a warm rose/gold prompt. `Ctrl+Shift+A` then `M` or `L` changes opacity; `D` restores the configured 0.92 default and `1` makes it solid. New Kitty windows start at 137 columns × 33 rows.
 
 | Shortcut | Action |
 | --- | --- |
