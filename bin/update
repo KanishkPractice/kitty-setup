@@ -268,11 +268,13 @@ segmented_progress() {
     local pct=${1:-0} width=${2:-14} phase=${3:-0}
     (( pct < 0 )) && pct=0
     (( pct > 100 )) && pct=100
-    local filled=$(( pct * width / 100 )) i color
+    local filled=$(( pct * width / 100 )) i color zone
     local -a colors=("$AQUA" "$LAVENDER" "$MINT")
     for (( i=0; i<width; i++ )); do
         if (( i < filled )); then
-            color=${colors[$(( (i + phase) / 5 % ${#colors[@]} ))]}
+            zone=$(( i * ${#colors[@]} / width ))
+            color=${colors[$zone]}
+            (( i == filled - 1 && phase % 2 == 1 )) && color="$WHITE"
             printf '%b▰' "$color"
         else
             printf '%b▱' "$RULE_CLR"
@@ -927,7 +929,11 @@ _check_network() {
 # Check available disk space on a mountpoint and render an animated usage bar
 _check_disk_space() {
     local mount="$1" min_mb="$2" bar_color="$3" label="$4"
-    local avail_mb pct bar left
+    local avail_mb pct bar left role="ROOT" disk_icon="󰋊"
+    if [ "$mount" = "/boot" ]; then
+        role="BOOT"
+        disk_icon="󰍹"
+    fi
     avail_mb=$(df -Pm "$mount" | awk 'NR==2 {print $4}')
     pct=$(df -Pm "$mount" | awk 'NR==2 {gsub(/%/,"",$5); print $5}')
     pct="${pct:-0}"
@@ -937,7 +943,7 @@ _check_disk_space() {
         return 1
     fi
 
-    left="${ACCENT}ℹ${NC} ${DIM}Disk${NC}  ${BOLD}${WHITE}${mount}${NC}  ${DIM}${avail_mb}MB free${NC}"
+    left="${bar_color}${disk_icon}${NC} ${BOLD}${bar_color}${role}${NC} ${WHITE}${mount}${NC} ${RULE_CLR}│${NC} ${DIM}${avail_mb}MB free${NC}"
 
     if animations_enabled && [ -n "$ACCENT" ]; then
         local frames=10 f cur_pct
@@ -966,11 +972,11 @@ preflight_check() {
     local issues=0
 
     # Root filesystem space
-    _check_disk_space "/" "$MIN_ROOT_MB" "$ACCENT" "Disk space on /:" || issues=1
+    _check_disk_space "/" "$MIN_ROOT_MB" "$AQUA" "Disk space on /:" || issues=1
 
     # /boot space (important for kernel/initramfs updates)
     if [ -d /boot ]; then
-        _check_disk_space "/boot" "$MIN_BOOT_MB" "$LAVENDER" "Disk space on /boot:" || issues=1
+        _check_disk_space "/boot" "$MIN_BOOT_MB" "$PEACH" "Disk space on /boot:" || issues=1
     fi
 
     # Network connectivity
