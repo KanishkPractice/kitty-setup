@@ -1,6 +1,6 @@
 # Kitty Setup
 
-A Rosé Pine themed terminal and CLI setup for Arch Linux and Fedora. It configures Kitty, Zsh, Starship, Neovim, Helix, btop, bat, and Fastfetch with a softly translucent terminal background and matching colors.
+A Rosé Pine themed terminal and CLI setup for Arch Linux and Fedora. It configures Kitty, Zsh, Starship, Neovim, Helix, btop, bat, and Fastfetch with a translucent terminal background and matching colors.
 
 ## Preview
 
