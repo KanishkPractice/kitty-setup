@@ -698,7 +698,16 @@ section() {
         has_bar=true
         right_w=$(( bar_w + 1 + 4 )) # bar + gap + "100%"
     fi
-    local left_prefix="${ACCENT}▌${NC} "
+    local section_icon="󰄬" section_color="$ACCENT"
+    case "$title" in
+        *Package*|*Keyring*|*Arch*|*AUR*) section_icon="󰏗"; section_color="$AQUA" ;;
+        *Flatpak*|*Firmware*) section_icon="󰏖"; section_color="$LAVENDER" ;;
+        *Cleanup*|*Maintenance*|*Mirror*) section_icon="󰚰"; section_color="$PEACH" ;;
+        *Health*|*Pre-Flight*) section_icon="󰒲"; section_color="$MINT" ;;
+        *Neovim*|*Developer*) section_icon="󰆍"; section_color="$AQUA" ;;
+        *Snapshot*) section_icon="󰁯"; section_color="$LAVENDER" ;;
+    esac
+    local left_prefix="${section_color}${section_icon}${NC} "
     local title_style="${BOLD}${WHITE}"
     local total_pct=0 prev_pct=0
     if [ "$has_bar" = true ]; then
@@ -790,6 +799,22 @@ record_step() {
     STEP_NAMES+=("$name")
     STEP_STATUSES+=("$status") # ok | warn | fail | skip
     STEP_TIMES+=("$dur")
+
+    local done=${#STEP_NAMES[@]} total=${STEP_TOTAL:-0} pct progress status_icon status_color
+    (( total < done )) && total=$done
+    (( total <= 0 )) && total=1
+    pct=$(( done * 100 / total ))
+    progress=$(segmented_progress "$pct" 24)
+    case "$status" in
+        ok)   status_icon="✔"; status_color="$MINT" ;;
+        warn) status_icon="⚠"; status_color="$PEACH" ;;
+        fail) status_icon="✖"; status_color="$ROSE" ;;
+        skip) status_icon="–"; status_color="$SLATE" ;;
+        *)    status_icon="•"; status_color="$ACCENT" ;;
+    esac
+    printf '  %b%s%b %-22s %s %b%d/%d complete%b\n' \
+        "$status_color" "$status_icon" "$NC" "$(truncate_text "$name" 22)" \
+        "$progress" "$SLATE" "$done" "$total" "$NC"
 }
 
 ask_yes_no() {
