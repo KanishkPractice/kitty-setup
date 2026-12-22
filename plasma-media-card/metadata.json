@@ -1,0 +1,13 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Id": "local.media.card",
+    "Name": "Media Card",
+    "Description": "A compact artwork-focused media controller",
+    "Icon": "media-playback-start",
+    "License": "LGPL-2.0-or-later",
+    "Version": "1.0"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0",
+  "X-Plasma-NotificationAreaCategory": "SystemServices"
+}

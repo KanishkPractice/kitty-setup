@@ -79,31 +79,28 @@ def get_tab_title(tab):
     return f'{icon} {label}{win_badge}{layout_badge}{alert_badge}'
 
 INDEX_BADGES = ('➊', '➋', '➌', '➍', '➎', '➏', '➐', '➑', '➒', '➓')
-BAR_BACKGROUND = as_rgb('#191724')
+BAR_BACKGROUND = as_rgb(0x191724)
 
 def draw_tab(draw_data, screen, tab, before, max_tab_length, index, is_last, extra_data):
-    if tab.is_active:
-        bg = '#ebbcba'  # Rose
-        fg = '#191724'  # Mole
-    else:
-        bg = '#191724'  # Mole
-        fg = '#c4a7e7'  # Foam
-    badge = INDEX_BADGES[index - 1] if 1 <= index <= len(INDEX_BADGES) else str(index)
+    bg = as_rgb(0xebbcba if tab.is_active else 0x26233a)
+    fg = as_rgb(0x191724 if tab.is_active else 0xc4a7e7)
     content = get_tab_title(tab)
-    inner_pad = 1
+    inner_pad = 4
+    if len(content) > 16:
+        content = content[:15].rstrip() + '…'
     if max_tab_length > 0:
-        spacer_len = 0 if is_last else 2
-        overhead = 1 + len(badge) + 2 + 1 + (2 * inner_pad) + spacer_len
+        spacer_len = 0
+        overhead = 2 + (2 * inner_pad) + spacer_len
         available = max_tab_length - overhead
         if available <= 0: content = ''
         elif len(content) > available: content = (content[:available-1] + '…') if available > 1 else content[:1]
-    screen.cursor.bg = BAR_BACKGROUND; screen.cursor.fg = bg; screen.cursor.bold = False
-    screen.draw('')
-    screen.cursor.bg = bg; screen.cursor.fg = fg; screen.cursor.bold = tab.is_active
-    screen.draw(f' {badge} {content} ')
-    screen.cursor.bg = BAR_BACKGROUND; screen.cursor.fg = bg; screen.cursor.bold = False
-    screen.draw('')
-    if not is_last:
-        screen.cursor.bg = BAR_BACKGROUND; screen.cursor.fg = BAR_BACKGROUND; screen.draw('  ')
+    # Square left edge, pointed right edge.
+    screen.cursor.bg = bg; screen.cursor.fg = fg; screen.cursor.bold = False
+    screen.draw(f'{" " * inner_pad}{content}{" " * inner_pad}')
+    next_bg = BAR_BACKGROUND
+    if not is_last and extra_data.next_tab is not None:
+        next_bg = as_rgb(0xebbcba if extra_data.next_tab.is_active else 0x26233a)
+    screen.cursor.bg = next_bg; screen.cursor.fg = bg; screen.cursor.bold = False
+    screen.draw('')
     screen.cursor.bg = BAR_BACKGROUND; screen.cursor.fg = BAR_BACKGROUND
     return screen.cursor.x
