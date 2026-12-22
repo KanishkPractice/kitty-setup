@@ -180,10 +180,10 @@ _ff_smart() {
     if [ -z "$_ff_cols" ] || [ "$_ff_cols" -le 0 ] 2>/dev/null; then
         _ff_cols=${COLUMNS:-0}
     fi
-    # Full layout: 104-column card + 39-column logo + 15 columns of padding.
-    if [ "$_ff_cols" -ge 158 ] 2>/dev/null; then
+    # Full layout: 88-column card + 39-column logo + 15 columns of padding.
+    if [ "$_ff_cols" -ge 142 ] 2>/dev/null; then
         _ff_cmd="fastfetch"
-    elif [ "$_ff_cols" -ge 105 ] 2>/dev/null; then
+    elif [ "$_ff_cols" -ge 89 ] 2>/dev/null; then
         _ff_cmd="fastfetch --logo none"
     elif [ "$_ff_cols" -ge 68 ] 2>/dev/null; then
         _ff_cmd="fastfetch --config $HOME/.config/fastfetch/config-compact.jsonc"

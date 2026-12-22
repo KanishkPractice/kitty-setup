@@ -18,7 +18,7 @@ The installer checks for Arch Linux or Fedora, asks before installing packages o
 
 ## Fastfetch
 
-The `ff` command chooses a layout that fits the current terminal width: the full logo dashboard at 158 columns or wider, a full dashboard without the logo from 105 columns, the compact dashboard from 68 columns, and a logo-only view below that. You can also select a profile directly:
+The `ff` command chooses a layout that fits the current terminal width: the full logo dashboard at 142 columns or wider, a full dashboard without the logo from 89 columns, the compact dashboard from 68 columns, and a logo-only view below that. You can also select a profile directly:
 
 ```sh
 ff --config ~/.config/fastfetch/config.jsonc          # full dashboard
