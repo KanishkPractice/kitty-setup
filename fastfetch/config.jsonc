@@ -88,19 +88,19 @@
       "type": "cpu",
       "key": "{#38;2;196;167;231}│  {#38;2;196;167;231}󰻠 {#38;2;144;140;170}CPU  ",
       "temp": true,
-      "format": "{name<24}  ({cores-logical>2}) @ {freq-max<16}  {temperature<23}{#38;2;196;167;231}│"
+      "format": "{name<27}  ({cores-logical>2}) @ {freq-max<12}  {temperature>8}{#38;2;196;167;231}│"
     },
     {
       "type": "gpu",
       "key": "{#38;2;196;167;231}│  {#38;2;196;167;231}󰢮 {#38;2;144;140;170}GPU  ",
       "temp": true,
-      "format": "{name<36}  {type<18}  {temperature<16}{#38;2;196;167;231}│",
+      "format": "{name<38}  {type<13}  {temperature>8}{#38;2;196;167;231}│",
       "detectionMethod": "auto"
     },
     {
       "type": "memory",
       "key": "{#38;2;196;167;231}│  {#38;2;235;111;146}󰍛 {#38;2;144;140;170}RAM  ",
-      "format": "{used<10} {#38;2;110;106;134}/{#} {total<17}  {percentage-bar}     {percentage<13}{#38;2;196;167;231}│",
+      "format": "{used>9} {#38;2;110;106;134}/{#} {total<14}  {percentage-bar}  {percentage>4}{#38;2;196;167;231}│",
       "percent": {
         "type": 3
       }
@@ -108,7 +108,7 @@
     {
       "type": "disk",
       "key": "{#38;2;196;167;231}│  {#38;2;246;193;119}󰋊 {#38;2;144;140;170}DISK  ",
-      "format": "{size-used<10} {#38;2;110;106;134}/{#} {size-total<17}  {size-percentage-bar}     {size-percentage<4}  {filesystem<7}{#38;2;196;167;231}│",
+      "format": "{size-used>9} {#38;2;110;106;134}/{#} {size-total<14}  {size-percentage-bar}  {size-percentage>4}  {filesystem<7}{#38;2;196;167;231}│",
       "folders": "/",
       "percent": {
         "type": 3
@@ -124,7 +124,7 @@
           "bar-monochrome"
         ]
       },
-      "format": "{capacity<14}  {capacity-bar}     {status<18} {cycle-count>3} cyc   {#38;2;196;167;231}│"
+      "format": "{capacity>3}%  {capacity-bar}  {status<18} {cycle-count>3} cyc{#38;2;196;167;231}│"
     },
     {
       "type": "custom",
