@@ -287,45 +287,11 @@ if [[ "$TERM" != "dumb" ]] && command -v starship >/dev/null 2>&1; then
     eval "$(starship init zsh)"
 fi
 
-# ── 9. ALIASES & CUTTING-EDGE CLI TOOLS ──────────────────────
-
-# Fedora packages fd-find as fdfind; provide the common fd command name.
-if ! command -v fd >/dev/null 2>&1 && command -v fdfind >/dev/null 2>&1; then
-    alias fd='fdfind'
-fi
-
-# Modern file listing with eza (fallback to ls)
-if command -v eza >/dev/null 2>&1; then
-    alias ls='eza --icons --group-directories-first'
-    alias ll='eza -lh --icons --group-directories-first --git'
-    alias la='eza -lah --icons --group-directories-first --git'
-    alias lt='eza --tree --level=2 --icons'
-    alias lta='eza --tree --level=3 --icons -a'
-else
-    alias ll='ls -lah --color=auto'
-    alias la='ls -A --color=auto'
-fi
-
-# Navigation & File Management
-alias ..='cd ..'
-alias ...='cd ../..'
+# Shared aliases and Fastfetch layout helper (also used by Bash).
+[[ -r "$HOME/.config/kitty-setup/shell/common.sh" ]] && source "$HOME/.config/kitty-setup/shell/common.sh"
 alias reload='source ~/.zshrc'
-alias cls='clear'
-alias path='echo $PATH | tr ":" "\n"'
-
-# bat (Modern cat replacement & syntax-highlighted man pager)
-if command -v bat >/dev/null 2>&1; then
-    alias cat='bat -pp'
-    alias catp='bat'
-    export MANPAGER="sh -c 'col -bx | bat -l man -p'"
-    export MANROFFOPT="-c"
-fi
-
-# Colorful CLI defaults & optional tools (grc, onefetch)
-alias grep='grep --color=auto'
-alias diff='diff --color=auto'
-alias ip='ip -color=auto'
 [[ -s /etc/grc.zsh ]] && source /etc/grc.zsh
+
 # Keep GRC's Docker coloring while avoiding its blue background on container names.
 if (( $+commands[docker] && $+commands[grc] )); then
     docker() {
@@ -336,69 +302,7 @@ if (( $+commands[docker] && $+commands[grc] )); then
         fi
     }
 fi
-command -v onefetch >/dev/null 2>&1 && alias of='onefetch'
 
-# Editor
-if command -v nvim >/dev/null 2>&1; then
-    alias v='nvim'
-    alias vim='nvim'
-    export EDITOR='nvim'
-    export VISUAL='nvim'
-fi
-
-alias fastfetch='command fastfetch'
-
-# Kitty terminal features (image protocol, SSH, themes, diff, unicode)
-if [[ "$TERM" == "xterm-kitty" || -n "$KITTY_PID" ]]; then
-    alias icat='kitten icat'
-    alias img='kitten icat --align=left'
-    alias imgfit='kitten icat --place=80x24@0x0'
-    alias kssh='kitten ssh'
-    alias kdiff='kitten diff'
-    alias ktheme='kitten themes'
-    alias themes='kitten themes'
-    alias kunicode='kitten unicode_input'
-    alias kshow='kitten show_key'
-    alias kgrep='kitten hyperlinked_grep'
-    alias kclip='kitten clipboard'
-    alias dev='kitty --session ~/.config/kitty/sessions/dev.session &>/dev/null &'
-fi
-
-# Fastfetch
-_ff_smart() {
-    if (( $# > 0 )); then
-        command fastfetch "$@"
-        return
-    fi
-    local _cols _cmd
-    _cols=$(stty size 2>/dev/null | awk '{print $2}')
-    [[ -z "$_cols" ]] && _cols=$(tput cols 2>/dev/null)
-    if [[ -z "$_cols" ]] || (( _cols <= 0 )); then
-        _cols=${COLUMNS:-0}
-    fi
-    # The full layout is 88 columns plus the 39-column logo and 15 columns
-    # of logo padding. Keep it logo-free until the complete 142-column layout fits.
-    if (( _cols >= 142 )); then
-        _cmd="fastfetch"
-    elif (( _cols >= 89 )); then
-        _cmd="fastfetch --logo none"
-    elif (( _cols >= 68 )); then
-        _cmd="fastfetch --config $HOME/.config/fastfetch/config-compact.jsonc"
-    else
-        _cmd="fastfetch --config $HOME/.config/fastfetch/config-minimal.jsonc"
-    fi
-    if command -v script >/dev/null 2>&1; then
-        local _out _line
-        _out=$(script -qefc "$_cmd" /dev/null 2>/dev/null)
-        while IFS= read -r _line; do
-            printf '%s\n' "$_line"
-            sleep 0.01
-        done <<< "$_out"
-    else
-        eval "command $_cmd"
-    fi
-}
-alias ff='_ff_smart'
 ffw() {
     local _ff_bin
     _ff_bin=$(whence -p fastfetch 2>/dev/null) || return 127
@@ -411,42 +315,6 @@ ffw() {
         "$_ff_bin" --dynamic-interval 100 "$@"
     fi
 }
-
-# cmatrix — force green color to match kitty palette
-alias cmatrix='cmatrix -C green'
-
-
-alias gs='git status'
-alias ga='git add'
-alias gc='git commit'
-alias gp='git push'
-alias gl='git log --oneline --graph --decorate --all'
-alias gd='git diff'
-alias gco='git checkout'
-alias gb='git branch'
-
-# Docker
-alias dps='docker ps'
-alias dpsa='docker ps -a'
-alias di='docker images'
-alias dex='docker exec -it'
-alias dlog='docker logs -f'
-alias dc='docker compose'
-
-# Kubectl
-if command -v kubectl >/dev/null 2>&1; then
-    alias k='kubectl'
-    alias kgp='kubectl get pods'
-    alias kgs='kubectl get svc'
-    alias kdp='kubectl describe pod'
-    alias kl='kubectl logs -f'
-fi
-
-# Systemd & Journalctl
-alias sc='sudo systemctl'
-alias scs='systemctl status'
-alias scu='systemctl --user'
-alias jc='journalctl -xe'
 
 # ── 10. INTERACTIVE COMMAND SEARCH & INSTALL HELPERS ─────────
 
@@ -742,7 +610,7 @@ alias check-tools='install-tools'
 if [[ -o interactive ]] && [[ -t 1 ]] && [[ "$TERM" != "dumb" ]] && command -v fastfetch >/dev/null 2>&1; then
     # Skip running inside tmux sessions to avoid cluttering split panes
     if [[ -z "$TMUX" ]]; then
-        _ff_smart
+        _kitty_setup_fastfetch
     fi
 fi
 # Added by Antigravity CLI installer
@@ -752,3 +620,8 @@ export PATH="$HOME/.local/bin:$PATH"
 [ -s "$HOME/.config/envman/load.sh" ] && source "$HOME/.config/envman/load.sh"
 
 export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-agent.socket"
+
+# Preserve the optional SLSsteam command path when it is installed.
+if [[ -d "$HOME/.local/share/SLSsteam/path" ]]; then
+    export PATH="$HOME/.local/share/SLSsteam/path:$PATH"
+fi

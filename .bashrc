@@ -122,133 +122,14 @@ fi
 
 # ── 5. ALIASES & CUTTING-EDGE CLI TOOLS ──────────────────────
 
-# Fedora packages fd-find as fdfind; provide the common fd command name.
-if ! command -v fd >/dev/null 2>&1 && command -v fdfind >/dev/null 2>&1; then
-    alias fd='fdfind'
+# Shared aliases and Fastfetch layout helper (also used by Zsh).
+if [ -r "$HOME/.config/kitty-setup/shell/common.sh" ]; then
+    . "$HOME/.config/kitty-setup/shell/common.sh"
 fi
-# Modern file listing with eza (fallback to ls)
-if command -v eza >/dev/null 2>&1; then
-    alias ls='eza --icons --group-directories-first'
-    alias ll='eza -lh --icons --group-directories-first --git'
-    alias la='eza -lah --icons --group-directories-first --git'
-    alias lt='eza --tree --level=2 --icons'
-    alias lta='eza --tree --level=3 --icons -a'
-else
-    alias ll='ls -lah --color=auto'
-    alias la='ls -A --color=auto'
-fi
-
-# Navigation & File Management
-alias ..='cd ..'
-alias ...='cd ../..'
 alias reload='source ~/.bashrc'
-alias cls='clear'
-alias path='echo $PATH | tr ":" "\n"'
-
-# bat (Modern cat replacement & syntax-highlighted man pager)
-if command -v bat >/dev/null 2>&1; then
-    alias cat='bat -pp'
-    alias catp='bat'
-    export MANPAGER="sh -c 'col -bx | bat -l man -p'"
-    export MANROFFOPT="-c"
-fi
-
-# Colorful CLI defaults & optional tools (grc, onefetch)
-alias grep='grep --color=auto'
-alias diff='diff --color=auto'
-alias ip='ip -color=auto'
-[[ -s /etc/grc.bashrc ]] && source /etc/grc.bashrc
-command -v onefetch >/dev/null 2>&1 && alias of='onefetch'
-
-# Editor
-if command -v nvim >/dev/null 2>&1; then
-    alias v='nvim'
-    alias vim='nvim'
-    export EDITOR='nvim'
-    export VISUAL='nvim'
-fi
 command -v helix >/dev/null 2>&1 && alias hx='helix'
-
-alias fastfetch='command fastfetch'
-_ff_smart() {
-    if [ "$#" -gt 0 ]; then
-        command fastfetch "$@"
-        return
-    fi
-    _ff_cols=$(stty size 2>/dev/null | awk '{print $2}')
-    [ -z "$_ff_cols" ] && _ff_cols=$(tput cols 2>/dev/null)
-    if [ -z "$_ff_cols" ] || [ "$_ff_cols" -le 0 ] 2>/dev/null; then
-        _ff_cols=${COLUMNS:-0}
-    fi
-    # Full layout: 88-column card + 39-column logo + 15 columns of padding.
-    if [ "$_ff_cols" -ge 142 ] 2>/dev/null; then
-        _ff_cmd="fastfetch"
-    elif [ "$_ff_cols" -ge 89 ] 2>/dev/null; then
-        _ff_cmd="fastfetch --logo none"
-    elif [ "$_ff_cols" -ge 68 ] 2>/dev/null; then
-        _ff_cmd="fastfetch --config $HOME/.config/fastfetch/config-compact.jsonc"
-    else
-        _ff_cmd="fastfetch --config $HOME/.config/fastfetch/config-minimal.jsonc"
-    fi
-    if command -v script >/dev/null 2>&1; then
-        _ff_out=$(script -qefc "$_ff_cmd" /dev/null 2>/dev/null)
-        while IFS= read -r _ff_line; do
-            printf '%s\n' "$_ff_line"
-            sleep 0.01
-        done <<< "$_ff_out"
-        unset _ff_out _ff_line
-    else
-        eval "command $_ff_cmd"
-    fi
-    unset _ff_cols _ff_cmd
-}
-alias ff='_ff_smart'
+[[ -s /etc/grc.bashrc ]] && source /etc/grc.bashrc
 alias ffw='command fastfetch --watch 1'
-
-# Kitty terminal features (image protocol, SSH, sessions)
-if [[ "$TERM" == "xterm-kitty" || -n "$KITTY_PID" ]]; then
-    alias icat='kitten icat'
-    alias img='kitten icat --align=left'
-    alias imgfit='kitten icat --place=80x24@0x0'
-    alias kssh='kitten ssh'
-    alias kdiff='kitten diff'
-    alias ktheme='kitten themes'
-    alias themes='kitten themes'
-    alias dev='kitty --session ~/.config/kitty/sessions/dev.session &>/dev/null &'
-fi
-
-# Git
-alias gs='git status'
-alias ga='git add'
-alias gc='git commit'
-alias gp='git push'
-alias gl='git log --oneline --graph --decorate --all'
-alias gd='git diff'
-alias gco='git checkout'
-alias gb='git branch'
-
-# Docker
-alias dps='docker ps'
-alias dpsa='docker ps -a'
-alias di='docker images'
-alias dex='docker exec -it'
-alias dlog='docker logs -f'
-alias dc='docker compose'
-
-# Kubectl
-if command -v kubectl >/dev/null 2>&1; then
-    alias k='kubectl'
-    alias kgp='kubectl get pods'
-    alias kgs='kubectl get svc'
-    alias kdp='kubectl describe pod'
-    alias kl='kubectl logs -f'
-fi
-
-# Systemd & Journalctl
-alias sc='sudo systemctl'
-alias scs='systemctl status'
-alias scu='systemctl --user'
-alias jc='journalctl -xe'
 
 # ── 6. INTERACTIVE COMMAND SEARCH & INSTALL HELPERS ─────────
 search-cmds() {
@@ -534,7 +415,7 @@ fi
 # ── Smart Auto-run Fastfetch on Shell Launch ──
 if [[ $- == *i* ]] && [[ -t 1 ]] && [[ "$TERM" != "dumb" ]] && command -v fastfetch >/dev/null 2>&1; then
     if [[ -z "$TMUX" ]]; then
-        _ff_smart
+        _kitty_setup_fastfetch
     fi
 fi
 # Generated for envman. Do not edit.
@@ -543,3 +424,8 @@ fi
 
 
 export PATH=$PATH:$HOME/go/bin
+
+# Preserve the optional SLSsteam command path when it is installed.
+if [ -d "$HOME/.local/share/SLSsteam/path" ]; then
+    export PATH="$HOME/.local/share/SLSsteam/path:$PATH"
+fi

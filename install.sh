@@ -284,6 +284,7 @@ fi
 deploy "$SCRIPT_DIR/.zshrc" "$TARGET_HOME/.zshrc"
 deploy "$SCRIPT_DIR/.bashrc" "$TARGET_HOME/.bashrc"
 deploy "$SCRIPT_DIR/.bash_profile" "$TARGET_HOME/.bash_profile"
+deploy "$SCRIPT_DIR/shell/common.sh" "$TARGET_HOME/.config/kitty-setup/shell/common.sh"
 deploy "$SCRIPT_DIR/grc/conf.dockerps" "$TARGET_HOME/.config/grc/conf.dockerps"
 
 # Deploy git/delta settings to a separate file and include it so ~/.gitconfig
