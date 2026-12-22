@@ -1,2 +1,24 @@
 inherits = "tokyonight"
+
+# Seamless transparent Tokyo Night UI — removes opaque blocks, menus, and status bars
 "ui.background" = {}
+"ui.cursorline.primary" = {}
+"ui.cursorline.secondary" = {}
+"ui.bufferline.background" = {}
+"ui.bufferline" = { fg = "fg-dark" }
+"ui.bufferline.active" = { fg = "magenta", modifiers = ["bold"] }
+"ui.statusline" = { fg = "fg-dark" }
+"ui.statusline.inactive" = { fg = "comment" }
+"ui.gutter" = {}
+
+# High-contrast line numbers for clear readability on transparent backgrounds
+"ui.linenr" = { fg = "comment" }
+"ui.linenr.selected" = { fg = "magenta", modifiers = ["bold"] }
+
+# Floating menus, completion popups, and help panels without opaque slabs
+"ui.menu" = { fg = "fg" }
+"ui.menu.selected" = { fg = "bg", bg = "magenta", modifiers = ["bold"] }
+"ui.popup" = { fg = "fg" }
+"ui.help" = { fg = "fg-dark" }
+"ui.text.info" = { fg = "fg" }
+"ui.virtual.inlay-hint" = { fg = "comment" }

@@ -288,9 +288,20 @@ done
 
 deploy "$SCRIPT_DIR/starship.toml" "$TARGET_HOME/.config/starship.toml"
 deploy "$SCRIPT_DIR/terminal.conf" "$TARGET_HOME/.config/environment.d/terminal.conf"
+deploy "$SCRIPT_DIR/opencode/cli.json" "$TARGET_HOME/.config/opencode/cli.json"
+if [[ -d "$SCRIPT_DIR/bat" ]]; then
+    while IFS= read -r -d '' file; do
+        rel="${file#"$SCRIPT_DIR/bat/"}"
+        deploy "$file" "$TARGET_HOME/.config/bat/$rel"
+    done < <(find "$SCRIPT_DIR/bat" -type f -print0)
+    if command -v bat >/dev/null 2>&1; then
+        as_user bat cache --build >/dev/null 2>&1 || warn "Could not rebuild bat theme cache."
+    fi
+fi
 deploy "$SCRIPT_DIR/.zshrc" "$TARGET_HOME/.zshrc"
 deploy "$SCRIPT_DIR/.bashrc" "$TARGET_HOME/.bashrc"
 deploy "$SCRIPT_DIR/.bash_profile" "$TARGET_HOME/.bash_profile"
+deploy "$SCRIPT_DIR/grc/conf.dockerps" "$TARGET_HOME/.config/grc/conf.dockerps"
 
 # Deploy git/delta settings to a separate file and include it so ~/.gitconfig
 # (user.name, user.email, aliases, etc.) is never overwritten.

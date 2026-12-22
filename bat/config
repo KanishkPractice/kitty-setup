@@ -1,0 +1,4 @@
+--theme="rose-pine"
+--style="numbers,changes,header"
+--italic-text=always
+--pager="less -RF"

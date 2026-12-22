@@ -1,0 +1,40 @@
+# ── Rosé Pine Glass theme for Helix ────────────────────────────
+# Inherits the official Rosé Pine theme and removes opaque UI surfaces
+# so the editor blends with Kitty's translucent background.
+
+inherits = "rose_pine"
+
+# Transparent base surfaces
+"ui.background" = {}
+"ui.background.separator" = {}
+"ui.window" = {}
+"ui.gutter" = {}
+"ui.cursorline.primary" = {}
+"ui.cursorline.secondary" = {}
+
+# Bufferline and statusline without opaque slabs
+"ui.bufferline" = { fg = "muted" }
+"ui.bufferline.active" = { fg = "rose", modifiers = ["bold"] }
+"ui.statusline" = { fg = "subtle" }
+"ui.statusline.inactive" = { fg = "muted" }
+"ui.statusline.normal" = { fg = "rose", modifiers = ["bold"] }
+"ui.statusline.insert" = { fg = "foam", modifiers = ["bold"] }
+"ui.statusline.select" = { fg = "iris", modifiers = ["bold"] }
+
+# Readable line numbers without backgrounds
+"ui.linenr" = { fg = "muted" }
+"ui.linenr.selected" = { fg = "text", modifiers = ["bold"] }
+
+# Floating menus, popups, and help panels stay transparent
+"ui.menu" = { fg = "subtle" }
+"ui.menu.selected" = { fg = "text", bg = "highlight_med", modifiers = ["bold"] }
+"ui.menu.scroll" = { fg = "muted" }
+"ui.popup" = { fg = "text" }
+"ui.popup.info" = { fg = "text" }
+"ui.help" = { fg = "subtle" }
+"ui.text.info" = { fg = "text" }
+"ui.virtual.inlay-hint" = { fg = "subtle" }
+
+# Visible selection and search highlights on transparent backgrounds
+"ui.selection" = { bg = "highlight_med" }
+"ui.selection.primary" = { bg = "highlight_high" }

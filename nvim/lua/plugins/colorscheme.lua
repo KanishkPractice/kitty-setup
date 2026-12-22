@@ -1,5 +1,20 @@
 return {
-  -- Tokyo Night (default theme matching Kitty and shell)
+  -- Rosé Pine (default theme matching Kitty, shell, and CLI tools)
+  {
+    "rose-pine/neovim",
+    name = "rose-pine",
+    lazy = false,
+    priority = 1000,
+    opts = {
+      variant = "main",
+      dark_variant = "main",
+      styles = {
+        transparency = true,
+      },
+    },
+  },
+
+  -- Tokyo Night (optional alternative)
   {
     "folke/tokyonight.nvim",
     lazy = false,
@@ -14,7 +29,7 @@ return {
     },
   },
 
-  -- Catppuccin Mocha theme
+  -- Catppuccin Mocha (optional alternative)
   {
     "catppuccin/nvim",
     name = "catppuccin",
@@ -42,26 +57,11 @@ return {
     },
   },
 
-  -- Rosé Pine theme
-  {
-    "rose-pine/neovim",
-    name = "rose-pine",
-    lazy = false,
-    priority = 1000,
-    opts = {
-      variant = "main",
-      dark_variant = "main",
-      styles = {
-        transparency = true,
-      },
-    },
-  },
-
   -- Configure LazyVim default colorscheme
   {
     "LazyVim/LazyVim",
     opts = {
-      colorscheme = "tokyonight",
+      colorscheme = "rose-pine",
     },
   },
 }

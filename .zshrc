@@ -1,5 +1,5 @@
 # ~/.zshrc
-# Zsh Configuration — Tokyo Night Storm Theme & Modern CLI Integration
+# Zsh Configuration — Rosé Pine Theme & Modern CLI Integration
 
 # Force terminal colors even when the desktop session exports NO_COLOR=1.
 unset NO_COLOR
@@ -15,22 +15,22 @@ setopt AUTO_CD              # Type directory name to cd into it
 setopt INTERACTIVE_COMMENTS # Allow inline #comments in shell
 unsetopt BEEP
 
-# ── 3. COLORS & EXPORTS (Tokyo Night Storm) ───────────────
+# ── 3. COLORS & EXPORTS (Rosé Pine) ───────────────
 autoload -U colors && colors
 
-# LS_COLORS categorized styling (Tokyo Night Storm)
-c_dir="1;38;2;122;162;247"      # bold blue — directories
-c_exec="1;38;2;158;206;106"     # bold green — executables
-c_link="1;38;2;115;218;202"     # bold teal — symlinks
-c_image="38;2;187;154;247"      # purple — images
-c_video="38;2;255;158;100"      # orange — video
-c_audio="38;2;224;175;104"      # amber — audio
-c_doc="38;2;247;118;142"        # coral red — documents
-c_archive="1;38;2;187;154;247"  # bold purple — archives
-c_code="38;2;125;207;255"       # cyan — source code
-c_config="38;2;115;218;202"     # teal — config/data
-c_lock="38;2;86;95;137"         # muted slate — lockfiles
-c_build="38;2;187;154;247"      # purple — build artifacts
+# LS_COLORS categorized styling (Rosé Pine)
+c_dir="1;38;2;196;167;231"      # bold iris — directories
+c_exec="1;38;2;156;207;216"      # bold foam — executables
+c_link="1;38;2;235;188;186"      # bold rose — symlinks
+c_image="38;2;196;167;231"      # iris — images
+c_video="38;2;235;188;186"      # rose — video
+c_audio="38;2;246;193;119"      # gold — audio
+c_doc="38;2;235;111;146"      # love — documents
+c_archive="1;38;2;196;167;231"      # bold iris — archives
+c_code="38;2;156;207;216"      # foam — source code
+c_config="38;2;156;207;216"      # foam — config/data
+c_lock="38;2;110;106;134"      # muted — lockfiles
+c_build="38;2;196;167;231"      # iris — build artifacts
 
 _ls_colors="di=${c_dir}:ex=${c_exec}:ln=${c_link}"
 _ls_colors+=":*.jpg=${c_image}:*.jpeg=${c_image}:*.png=${c_image}:*.gif=${c_image}:*.bmp=${c_image}:*.svg=${c_image}:*.webp=${c_image}:*.ico=${c_image}:*.tiff=${c_image}"
@@ -45,20 +45,21 @@ _ls_colors+=":*.o=${c_build}:*.so=${c_build}:*.dylib=${c_build}:*.dll=${c_build}
 export LS_COLORS="$_ls_colors"
 unset _ls_colors
 
-# Eza colors configuration (Tokyo Night Storm)
-export EZA_COLORS="da=38;2;86;95;137:ur=38;2;247;118;142:uw=38;2;255;158;100:ux=1;38;2;158;206;106:ue=1;38;2;158;206;106:gr=38;2;187;154;247:gw=38;2;255;158;100:gx=38;2;158;206;106:tr=38;2;187;154;247:tw=38;2;255;158;100:tx=38;2;158;206;106:sn=38;2;115;218;202:sb=38;2;122;162;247:df=38;2;187;154;247:ds=1;38;2;122;162;247"
+# Eza colors configuration (Rosé Pine)
+export EZA_COLORS="da=38;2;110;106;134:ur=38;2;235;111;146:uw=38;2;246;193;119:ux=1;38;2;156;207;216:ue=1;38;2;156;207;216:gr=38;2;196;167;231:gw=38;2;246;193;119:gx=38;2;156;207;216:tr=38;2;196;167;231:tw=38;2;246;193;119:tx=38;2;156;207;216:sn=38;2;156;207;216:sb=38;2;196;167;231:df=38;2;196;167;231:ds=1;38;2;196;167;231"
 
-# Bat (modern cat) & Pager theme — theme set via ~/.config/bat/config
+# Bat (modern cat) & Pager theme — Rosé Pine theme deployed in ~/.config/bat
+export BAT_THEME="rose-pine"
 export BAT_PAGER="less -RF"
 
-# Colored man pages via less termcap — Tokyo Night Storm palette
-export LESS_TERMCAP_mb=$'\e[1;38;2;247;118;142m'        # begin blinking    → coral
-export LESS_TERMCAP_md=$'\e[1;38;2;125;207;255m'        # begin bold        → cyan
+# Colored man pages via less termcap — Rosé Pine palette
+export LESS_TERMCAP_mb=$'\e[1;38;2;235;111;146m'        # begin blinking    → love
+export LESS_TERMCAP_md=$'\e[1;38;2;156;207;216m'        # begin bold        → foam
 export LESS_TERMCAP_me=$'\e[0m'                         # end mode
 export LESS_TERMCAP_se=$'\e[0m'                         # end standout-mode
-export LESS_TERMCAP_so=$'\e[38;2;26;27;38;48;2;122;162;247m' # standout bar   → blue bg
+export LESS_TERMCAP_so=$'\e[38;2;25;23;36;48;2;196;167;231m' # standout bar   → iris bg
 export LESS_TERMCAP_ue=$'\e[0m'                         # end underline
-export LESS_TERMCAP_us=$'\e[4;38;2;187;154;247m'        # underline         → purple
+export LESS_TERMCAP_us=$'\e[4;38;2;235;188;186m'        # underline         → rose
 
 # ── 4. COMPLETION SYSTEM (FAST CACHED & CASE-INSENSITIVE) ───
 # Extra completions for common tools (docker, cargo, nix, etc.)
@@ -169,11 +170,11 @@ export FZF_DEFAULT_OPTS="\
   --height 50% --layout=reverse --border=rounded \
   --margin=1,4% --padding=1,2 \
   --prompt='   ' --pointer='󰅂 ' --marker='󰄲 ' \
-  --color=fg:#ffffff,bg:-1,hl:#f9e2af \
-  --color=fg+:#ffffff,bg+:#313244,hl+:#a6e3a1 \
-  --color=info:#94e2d5,prompt:#a6e3a1,pointer:#cba6f7 \
-  --color=marker:#a6e3a1,spinner:#f5c2e7,header:#89b4fa,border:#89b4fa \
-  --color=query:#ffffff"
+  --color=fg:#e0def4,bg:-1,hl:#f6c177 \
+  --color=fg+:#e0def4,bg+:#403d52,hl+:#9ccfd8 \
+  --color=info:#9ccfd8,prompt:#9ccfd8,pointer:#c4a7e7 \
+  --color=marker:#9ccfd8,spinner:#ebbcba,header:#c4a7e7,border:#c4a7e7 \
+  --color=query:#e0def4"
 export FZF_CTRL_T_OPTS="--preview 'bat --style=numbers --color=always --line-range :300 {} 2>/dev/null || eza --tree --level=2 --icons {}'"
 export FZF_ALT_C_OPTS="--preview 'eza --tree --level=2 --icons {}'"
 
@@ -192,7 +193,7 @@ for _p in ~/.zsh/zsh-autosuggestions/zsh-autosuggestions.zsh \
 done
 unset _p
 # High visibility suggestion preview (Subtext contrast on pitch-black)
-ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE="fg=#7f849c,italic"
+ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE="fg=#6e6a86,italic"
 
 
 
@@ -216,12 +217,12 @@ for _p in ~/.zsh/fzf-tab/fzf-tab.plugin.zsh \
     if [ -f "$_p" ]; then
         source "$_p"
         zstyle ':completion:*:git-checkout:*' sort false
-        zstyle ':completion:*:descriptions' format '%F{#89b4fa}[%d]%f'
-        zstyle ':completion:*:messages' format '%F{#f5c2e7}%d%f'
-        zstyle ':completion:*:warnings' format '%F{#f38ba8}No matches for: %d%f'
+        zstyle ':completion:*:descriptions' format '%F{#c4a7e7}[%d]%f'
+        zstyle ':completion:*:messages' format '%F{#ebbcba}%d%f'
+        zstyle ':completion:*:warnings' format '%F{#eb6f92}No matches for: %d%f'
         zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --icons --color=always $realpath 2>/dev/null'
         zstyle ':fzf-tab:*' switch-group '<' '>'
-        zstyle ':fzf-tab:*' fzf-flags --color=fg:#c0caf5,bg:-1,hl:#e0af68,fg+:#c0caf5,bg+:#292e42,hl+:#9ece6a,pointer:#bb9af7,prompt:#9ece6a,border:#7aa2f7
+        zstyle ':fzf-tab:*' fzf-flags --color=fg:#e0def4,bg:-1,hl:#f6c177,fg+:#e0def4,bg+:#403d52,hl+:#9ccfd8,pointer:#c4a7e7,prompt:#9ccfd8,border:#c4a7e7
         break
     fi
 done
@@ -237,35 +238,35 @@ for _p in ~/.zsh/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
 done
 unset _p
 
-# ── High-Contrast Syntax Highlight Styles (Ultra-Visible on Black) ──
+# ── High-Contrast Syntax Highlight Styles (Rosé Pine on Transparent) ──
 ZSH_HIGHLIGHT_HIGHLIGHTERS=(main brackets)
 typeset -A ZSH_HIGHLIGHT_STYLES
-ZSH_HIGHLIGHT_STYLES[default]='fg=#ffffff'                         # Crisp White — base text
-ZSH_HIGHLIGHT_STYLES[command]='fg=#a6e3a1,bold'                    # Vivid Green — valid commands
-ZSH_HIGHLIGHT_STYLES[builtin]='fg=#a6e3a1,bold'                    # Vivid Green — builtins (cd, echo)
-ZSH_HIGHLIGHT_STYLES[alias]='fg=#94e2d5,bold'                      # Vivid Teal — aliases
-ZSH_HIGHLIGHT_STYLES[function]='fg=#89dceb,bold'                   # Vivid Sky — functions
-ZSH_HIGHLIGHT_STYLES[precommand]='fg=#cba6f7,bold'                 # Mauve — sudo, env, exec
-ZSH_HIGHLIGHT_STYLES[path]='fg=#89b4fa,bold,underline'             # Vivid Blue underline — valid paths
-ZSH_HIGHLIGHT_STYLES[path_prefix]='fg=#fab387'                     # Peach — partial paths
-ZSH_HIGHLIGHT_STYLES[path_approx]='fg=#fab387,italic'              # Peach italic — approximate paths
-ZSH_HIGHLIGHT_STYLES[single-quoted-argument]='fg=#f9e2af'          # Radiant Gold — strings
-ZSH_HIGHLIGHT_STYLES[double-quoted-argument]='fg=#f9e2af'          # Radiant Gold — strings
-ZSH_HIGHLIGHT_STYLES[dollar-quoted-argument]='fg=#f9e2af,bold'     # Radiant Gold — $'...' vars
-ZSH_HIGHLIGHT_STYLES[dollar-double-quoted-argument]='fg=#f5c2e7'   # Pink — $var inside "strings"
-ZSH_HIGHLIGHT_STYLES[back-quoted-argument]='fg=#cba6f7'            # Lavender — `substitutions`
-ZSH_HIGHLIGHT_STYLES[single-hyphen-option]='fg=#fab387,bold'       # Peach — flags (-la, -v)
-ZSH_HIGHLIGHT_STYLES[double-hyphen-option]='fg=#fab387,bold'       # Peach — flags (--help, --all)
-ZSH_HIGHLIGHT_STYLES[unknown-token]='fg=#f38ba8,bold'              # Vivid Red — unrecognized / typos
-ZSH_HIGHLIGHT_STYLES[reserved-word]='fg=#cba6f7,bold'              # Lavender — if/for/while
-ZSH_HIGHLIGHT_STYLES[assign]='fg=#94e2d5'                          # Teal — VAR=val
-ZSH_HIGHLIGHT_STYLES[commandseparator]='fg=#f5c2e7,bold'           # Pink — ; | && ||
-ZSH_HIGHLIGHT_STYLES[redirection]='fg=#f5c2e7,bold'                # Pink — > >> < |
-ZSH_HIGHLIGHT_STYLES[globbing]='fg=#f5c2e7,bold'                   # Pink — * ? globs
-ZSH_HIGHLIGHT_STYLES[comment]='fg=#7f849c,italic'                  # Subtext — # comments
-ZSH_HIGHLIGHT_STYLES[named-fd]='fg=#94e2d5'                        # Teal — file descriptors
-ZSH_HIGHLIGHT_STYLES[numeric-fd]='fg=#94e2d5'                      # Teal — numeric fds
-ZSH_HIGHLIGHT_STYLES[arg0]='fg=#ffffff'                            # Pure White — command arguments
+ZSH_HIGHLIGHT_STYLES[default]='fg=#e0def4'                         # Text — base text
+ZSH_HIGHLIGHT_STYLES[command]='fg=#9ccfd8,bold'                    # Foam — valid commands
+ZSH_HIGHLIGHT_STYLES[builtin]='fg=#9ccfd8,bold'                    # Foam — builtins (cd, echo)
+ZSH_HIGHLIGHT_STYLES[alias]='fg=#ebbcba,bold'                      # Rose — aliases
+ZSH_HIGHLIGHT_STYLES[function]='fg=#c4a7e7,bold'                   # Iris — functions
+ZSH_HIGHLIGHT_STYLES[precommand]='fg=#c4a7e7,bold'                 # Iris — sudo, env, exec
+ZSH_HIGHLIGHT_STYLES[path]='fg=#c4a7e7,bold,underline'             # Iris underline — valid paths
+ZSH_HIGHLIGHT_STYLES[path_prefix]='fg=#f6c177'                     # Gold — partial paths
+ZSH_HIGHLIGHT_STYLES[path_approx]='fg=#f6c177,italic'              # Gold italic — approximate paths
+ZSH_HIGHLIGHT_STYLES[single-quoted-argument]='fg=#f6c177'          # Gold — strings
+ZSH_HIGHLIGHT_STYLES[double-quoted-argument]='fg=#f6c177'          # Gold — strings
+ZSH_HIGHLIGHT_STYLES[dollar-quoted-argument]='fg=#f6c177,bold'     # Gold — $'...' vars
+ZSH_HIGHLIGHT_STYLES[dollar-double-quoted-argument]='fg=#ebbcba'   # Rose — $var inside "strings"
+ZSH_HIGHLIGHT_STYLES[back-quoted-argument]='fg=#c4a7e7'            # Iris — `substitutions`
+ZSH_HIGHLIGHT_STYLES[single-hyphen-option]='fg=#f6c177,bold'       # Gold — flags (-la, -v)
+ZSH_HIGHLIGHT_STYLES[double-hyphen-option]='fg=#f6c177,bold'       # Gold — flags (--help, --all)
+ZSH_HIGHLIGHT_STYLES[unknown-token]='fg=#eb6f92,bold'              # Love — unrecognized / typos
+ZSH_HIGHLIGHT_STYLES[reserved-word]='fg=#c4a7e7,bold'              # Iris — if/for/while
+ZSH_HIGHLIGHT_STYLES[assign]='fg=#9ccfd8'                          # Foam — VAR=val
+ZSH_HIGHLIGHT_STYLES[commandseparator]='fg=#eb6f92,bold'           # Love — ; | && ||
+ZSH_HIGHLIGHT_STYLES[redirection]='fg=#eb6f92,bold'                # Love — > >> < |
+ZSH_HIGHLIGHT_STYLES[globbing]='fg=#eb6f92,bold'                   # Love — * ? globs
+ZSH_HIGHLIGHT_STYLES[comment]='fg=#6e6a86,italic'                  # Muted — # comments
+ZSH_HIGHLIGHT_STYLES[named-fd]='fg=#9ccfd8'                        # Foam — file descriptors
+ZSH_HIGHLIGHT_STYLES[numeric-fd]='fg=#9ccfd8'                      # Foam — numeric fds
+ZSH_HIGHLIGHT_STYLES[arg0]='fg=#e0def4'                            # Text — command arguments
 
 # History substring search (source AFTER syntax highlighting)
 for _p in ~/.zsh/zsh-history-substring-search/zsh-history-substring-search.zsh \
@@ -325,6 +326,16 @@ alias grep='grep --color=auto'
 alias diff='diff --color=auto'
 alias ip='ip -color=auto'
 [[ -s /etc/grc.zsh ]] && source /etc/grc.zsh
+# Keep GRC's Docker coloring while avoiding its blue background on container names.
+if (( $+commands[docker] && $+commands[grc] )); then
+    docker() {
+        if [[ "${1-}" == ps && -r "$HOME/.config/grc/conf.dockerps" ]]; then
+            grc --colour=auto --config "$HOME/.config/grc/conf.dockerps" "${commands[docker]}" "$@"
+        else
+            grc --colour=auto "${commands[docker]}" "$@"
+        fi
+    }
+fi
 command -v onefetch >/dev/null 2>&1 && alias of='onefetch'
 
 # Editor
@@ -727,12 +738,6 @@ install-tools() {
 }
 alias check-tools='install-tools'
 
-# Added by Antigravity CLI installer
-export PATH="$HOME/.local/bin:$PATH"
-
-# Generated for envman. Do not edit.
-[ -s "$HOME/.config/envman/load.sh" ] && source "$HOME/.config/envman/load.sh"
-
 # ── Smart Auto-run Fastfetch on Shell Launch ──
 if [[ -o interactive ]] && [[ -t 1 ]] && [[ "$TERM" != "dumb" ]] && command -v fastfetch >/dev/null 2>&1; then
     # Skip running inside tmux sessions to avoid cluttering split panes
@@ -740,4 +745,10 @@ if [[ -o interactive ]] && [[ -t 1 ]] && [[ "$TERM" != "dumb" ]] && command -v f
         _ff_smart
     fi
 fi
+# Added by Antigravity CLI installer
+export PATH="$HOME/.local/bin:$PATH"
+
+# Generated for envman. Do not edit.
+[ -s "$HOME/.config/envman/load.sh" ] && source "$HOME/.config/envman/load.sh"
+
 export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-agent.socket"

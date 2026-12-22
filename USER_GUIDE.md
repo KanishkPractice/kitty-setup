@@ -4,7 +4,7 @@ Install the complete setup by running `./install.sh` from this directory. It che
 
 ## Kitty
 
-The terminal uses a solid black background by default (`1.0` opacity), with cmatrix's themed background cells, a floating rounded pill tab bar, and `JetBrainsMono Nerd Font` at `13 pt` with a slashed zero (modern font alternatives are commented in `kitty.conf` and Fantasque Nerd Font is bundled). The color palette uses a vivid **Tokyo Night Storm** theme over a `#000000` background, with sapphire blue and purple accents. Starship uses a right-facing arrow for both successful and failed commands. Adjust opacity on the fly using `Ctrl+Shift+A` then `M` (increase), `L` (decrease), `D` (default), or `1` (solid).
+The terminal uses a translucent **Rosé Pine** background (`0.95` opacity with blur) over `#191724`, a floating rounded pill tab bar, and `JetBrainsMono Nerd Font` at `13 pt` with a slashed zero (modern font alternatives are commented in `kitty.conf` and Fantasque Nerd Font is bundled). Common dark TUI surfaces are listed in `transparent_background_colors`, so full-screen apps inherit Kitty's transparency instead of painting opaque blocks. Starship uses a right-facing arrow in warm rose/gold for both successful and failed commands. Adjust opacity on the fly using `Ctrl+Shift+A` then `M` (increase), `L` (decrease), `D` (default), or `1` (solid).
 
 | Shortcut | Action |
 | --- | --- |
@@ -26,6 +26,18 @@ The terminal uses a solid black background by default (`1.0` opacity), with cmat
 | `Ctrl+Shift+U` | Pick a URL from terminal output |
 | `Ctrl+Shift+E` | Pick a path and open it in Neovim |
 | `Ctrl+Shift+A > M/L` | Increase / decrease background opacity |
+
+## Theme & Transparency
+
+The same Rosé Pine palette is applied across Kitty, Starship, Zsh/Bash, fzf, Neovim, Helix, tmux, btop, bat, Fastfetch, and OpenCode:
+
+* **OpenCode** uses the terminal-derived `system` theme with a transparent background (`~/.config/opencode/cli.json`), so it follows Kitty's foreground/ANSI palette and opacity.
+* **tmux** uses `bg=default` for its status bar, keeping the bar translucent while accent pills stay colored.
+* **btop** runs with truecolor enabled, `theme_background = false`, and the local transparent `rose-pine-glass` theme (`~/.config/btop/themes/rose-pine-glass.theme`).
+* **Helix** uses the custom transparent `rose_pine_glass` theme (inheriting official `rose_pine`); **Neovim** uses `rose-pine` with transparent sidebars and floats.
+* **bat** uses the official `rose-pine` theme for `cat`/`catp` and pages, matching the shell syntax colors.
+* **git/delta** uses the `rose-pine` syntax theme with transparent diff lines and Rosé Pine accents.
+* **Fastfetch** cards and gradients use Rosé Pine colors for both wide and compact layouts.
 
 ## Shell & CLI Features
 

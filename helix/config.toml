@@ -4,8 +4,8 @@
 # ══════════════════════════════════════════════════════════════════════════════
 
 # ── 1. THEME ────────────────────────────────────────────────────────────────
-# Uses custom transparent catppuccin_mocha (overridden in ~/.config/helix/themes/)
-theme = "catppuccin_mocha"
+# Uses custom transparent Rosé Pine Glass (overridden in ~/.config/helix/themes/)
+theme = "rose_pine_glass"
 
 # ── 2. GENERAL EDITOR SETTINGS ──────────────────────────────────────────────
 [editor]

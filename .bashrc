@@ -1,4 +1,4 @@
-# .bashrc - Enhanced Bash Configuration with Catppuccin Mocha & Modern CLI
+# .bashrc - Enhanced Bash Configuration with Rosé Pine & Modern CLI
 
 # Force terminal colors even when the desktop session exports NO_COLOR=1.
 unset NO_COLOR
@@ -23,19 +23,19 @@ shopt -s cdspell 2>/dev/null || true      # Correct minor spelling errors in cd
 shopt -s dirspell 2>/dev/null || true     # Correct spelling errors during completion
 shopt -s autocd 2>/dev/null || true       # Type directory name to cd into it
 
-# ── 1. COLORS & EXPORTS (Catppuccin Mocha / OLED) ─────────────
-c_dir="1;38;2;249;226;175"      # bold yellow  — directories
-c_exec="1;38;2;166;227;161"     # bold green   — executables
-c_link="38;2;137;220;235"       # sky/cyan     — symlinks
-c_image="38;2;245;224;220"      # rosewater    — images
-c_video="38;2;250;179;135"      # peach        — video
-c_audio="38;2;249;226;175"      # yellow       — audio
-c_doc="38;2;243;139;168"        # red/pink     — documents
-c_archive="2;38;2;235;160;172"  # dim maroon   — archives
-c_code="38;2;137;180;250"       # blue         — source code
-c_config="38;2;148;226;213"     # teal         — config/data
-c_lock="2;38;2;108;112;134"     # dim gray     — lockfiles
-c_build="38;2;203;166;247"      # mauve        — build artifacts
+# ── 1. COLORS & EXPORTS (Rosé Pine) ──────────────────
+c_dir="1;38;2;196;167;231"      # bold iris — directories
+c_exec="1;38;2;156;207;216"      # bold foam — executables
+c_link="1;38;2;235;188;186"      # bold rose — symlinks
+c_image="38;2;196;167;231"      # iris — images
+c_video="38;2;235;188;186"      # rose — video
+c_audio="38;2;246;193;119"      # gold — audio
+c_doc="38;2;235;111;146"      # love — documents
+c_archive="1;38;2;196;167;231"      # bold iris — archives
+c_code="38;2;156;207;216"      # foam — source code
+c_config="38;2;156;207;216"      # foam — config/data
+c_lock="38;2;110;106;134"      # muted — lockfiles
+c_build="38;2;196;167;231"      # iris — build artifacts
 
 _ls_colors="di=${c_dir}:ex=${c_exec}:ln=${c_link}"
 _ls_colors+=":*.jpg=${c_image}:*.jpeg=${c_image}:*.png=${c_image}:*.gif=${c_image}:*.bmp=${c_image}:*.svg=${c_image}:*.webp=${c_image}:*.ico=${c_image}:*.tiff=${c_image}"
@@ -50,21 +50,21 @@ _ls_colors+=":*.o=${c_build}:*.so=${c_build}:*.dylib=${c_build}:*.dll=${c_build}
 export LS_COLORS="$_ls_colors"
 unset _ls_colors
 
-# Eza (modern ls) colors configuration
-export EZA_COLORS="da=38;2;108;112;134:ur=38;2;243;139;168:uw=38;2;250;179;135:ux=1;38;2;166;227;161:ue=1;38;2;166;227;161:gr=38;2;203;166;247:gw=38;2;250;179;135:gx=38;2;166;227;161:tr=38;2;203;166;247:tw=38;2;250;179;135:tx=38;2;166;227;161:sn=38;2;148;226;213:sb=38;2;137;180;250:df=38;2;203;166;247:ds=1;38;2;137;180;250"
+# Eza (modern ls) colors configuration (Rosé Pine)
+export EZA_COLORS="da=38;2;110;106;134:ur=38;2;235;111;146:uw=38;2;246;193;119:ux=1;38;2;156;207;216:ue=1;38;2;156;207;216:gr=38;2;196;167;231:gw=38;2;246;193;119:gx=38;2;156;207;216:tr=38;2;196;167;231:tw=38;2;246;193;119:tx=38;2;156;207;216:sn=38;2;156;207;216:sb=38;2;196;167;231:df=38;2;196;167;231:ds=1;38;2;196;167;231"
 
-# Bat syntax highlighter theme & Pager
-export BAT_THEME="Catppuccin Mocha"
+# Bat syntax highlighter theme & Pager (Rosé Pine)
+export BAT_THEME="rose-pine"
 export BAT_PAGER="less -RF"
 
-# Colored man pages via less termcap
-export LESS_TERMCAP_mb=$'\e[1;38;2;243;139;168m'      # begin blinking (red)
-export LESS_TERMCAP_md=$'\e[1;38;2;137;220;235m'      # begin bold / headings (sky blue)
+# Colored man pages via less termcap — Rosé Pine palette
+export LESS_TERMCAP_mb=$'\e[1;38;2;235;111;146m'        # begin blinking    → love
+export LESS_TERMCAP_md=$'\e[1;38;2;156;207;216m'        # begin bold        → foam
 export LESS_TERMCAP_me=$'\e[0m'                         # end mode
 export LESS_TERMCAP_se=$'\e[0m'                         # end standout-mode
-export LESS_TERMCAP_so=$'\e[38;2;0;0;0;48;2;203;166;247m' # standout (mauve bar)
+export LESS_TERMCAP_so=$'\e[38;2;25;23;36;48;2;196;167;231m' # standout bar   → iris bg
 export LESS_TERMCAP_ue=$'\e[0m'                         # end underline
-export LESS_TERMCAP_us=$'\e[4;38;2;166;227;161m'      # underline / flags (green)
+export LESS_TERMCAP_us=$'\e[4;38;2;235;188;186m'        # underline         → rose
 
 # ── 2. FZF INTEGRATION ───────────────────────────────────────
 if command -v fzf >/dev/null 2>&1; then
@@ -102,10 +102,11 @@ export FZF_DEFAULT_OPTS="\
   --height 50% --layout=reverse --border=rounded \
   --margin=1,4% --padding=1,2 \
   --prompt='   ' --pointer='󰅂 ' --marker='󰄲 ' \
-  --color=fg:#ffffff,bg:-1,hl:#f9e2af \
-  --color=fg+:#ffffff,bg+:#313244,hl+:#a6e3a1 \
-  --color=info:#94e2d5,prompt:#a6e3a1,pointer:#cba6f7 \
-  --color=marker:#a6e3a1,spinner:#f5c2e7,header:#89b4fa,border:#89b4fa"
+  --color=fg:#e0def4,bg:-1,hl:#f6c177 \
+  --color=fg+:#e0def4,bg+:#403d52,hl+:#9ccfd8 \
+  --color=info:#9ccfd8,prompt:#9ccfd8,pointer:#c4a7e7 \
+  --color=marker:#9ccfd8,spinner:#ebbcba,header:#c4a7e7,border:#c4a7e7 \
+  --color=query:#e0def4"
 export FZF_CTRL_T_OPTS="--preview 'bat --style=numbers --color=always --line-range :300 {} 2>/dev/null || eza --tree --level=2 --icons {}'"
 export FZF_ALT_C_OPTS="--preview 'eza --tree --level=2 --icons {}'"
 
@@ -531,14 +532,15 @@ if [ -d ~/.bashrc.d ]; then
         fi
     done
 fi
-# Generated for envman. Do not edit.
-[ -s "$HOME/.config/envman/load.sh" ] && source "$HOME/.config/envman/load.sh"
-
-# ── Auto-run Fastfetch on Shell Launch ──
+# ── Smart Auto-run Fastfetch on Shell Launch ──
 if [[ $- == *i* ]] && [[ -t 1 ]] && [[ "$TERM" != "dumb" ]] && command -v fastfetch >/dev/null 2>&1; then
     if [[ -z "$TMUX" ]]; then
         _ff_smart
     fi
 fi
+# Generated for envman. Do not edit.
+[ -s "$HOME/.config/envman/load.sh" ] && source "$HOME/.config/envman/load.sh"
+
+
 
 export PATH=$PATH:$HOME/go/bin

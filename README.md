@@ -1,6 +1,31 @@
 # Kitty setup
 
-A terminal setup with Kitty, Zsh, Starship, Neovim, Fastfetch, and colorful command-line tools for Arch Linux and Fedora. Kitty uses an opaque pure-black background (`1.0` opacity) and vivid Tokyo Night Storm colors, a right-facing Starship prompt arrow, and JetBrainsMono Nerd Font (with the bundled Fantasque Nerd Font also deployed).
+A terminal setup with Kitty, Zsh, Starship, Neovim, Helix, btop, bat, tmux, Fastfetch, OpenCode, and colorful command-line tools for Arch Linux and Fedora. The whole setup shares a **Rosé Pine** theme with a translucent glass Kitty background (`0.95` opacity + blur), keeping full-screen TUIs translucent too. Starship uses a right-facing prompt arrow in warm rose/gold, and JetBrainsMono Nerd Font is used (with the bundled Fantasque Nerd Font also deployed).
+
+![Kitty terminal with Rosé Pine theme and Fastfetch dashboard](
+  ./terminal_screenshot.png
+)
+
+## Fastfetch
+
+The setup includes a **Smart Fastfetch Dashboard** (`ff` / `ffw`) that adapts to terminal width:
+
+- **`ff`**: Width-aware Fastfetch card dashboard with cascade animation
+  - Wide terminals (156+ cols): 104-column centered Arch logo + full system info cards
+  - Medium terminals (145-155 cols): Logo with padding adjustment
+  - Narrow terminals (<105 cols): 68-column compact cards without logo
+
+- **`ffw`**: Opens a live-updating Fastfetch split window while keeping keyboard focus in your current shell
+
+- **Auto-startup**: Fastfetch can be configured to auto-run on shell launch (disabled by default, see `.zshrc`/`.bashrc` for setup)
+
+- **Width adaptation**: The dashboard automatically resizes based on available terminal columns, providing optimal layout regardless of screen size
+
+- **`ff --config fastfetch/config-minimal.jsonc`**: Minimal mode showing only the Arch logo (40 chars wide)
+
+- **`ff --config fastfetch/config-compact.jsonc`**: Compact layout for narrow terminals
+
+- **`ff --config fastfetch/config.jsonc`**: Wide layout with full system information
 
 Shell startup and `ff` run a width-aware Fastfetch card dashboard with cascade animation (`ffw` opens a live-updating split), `cat` uses `bat -pp` for syntax highlighting, `grep`/`diff`/`ip` use colored output, `grc` colorizes system commands, `of` runs `onefetch` in git repos, and `lolcat` is available for rainbow output.
 

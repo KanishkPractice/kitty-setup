@@ -176,6 +176,15 @@ main() {
         run_as_user git config --file "$TARGET_HOME/.gitconfig" --unset-all include.path '^~/.config/git/kitty-setup\.gitconfig$' 2>/dev/null || true
     fi
     remove_managed_file "$SCRIPT_DIR/.tmux.conf" "$TARGET_HOME/.tmux.conf" "Tmux config"
+    remove_managed_file "$SCRIPT_DIR/opencode/cli.json" "$TARGET_HOME/.config/opencode/cli.json" "OpenCode CLI settings"
+
+    # Bat theme & config
+    if [[ -d "$SCRIPT_DIR/bat" ]]; then
+        while IFS= read -r -d '' file; do
+            local rel="${file#"$SCRIPT_DIR/bat/"}"
+            remove_managed_file "$file" "$TARGET_HOME/.config/bat/$rel" "Bat file $rel"
+        done < <(find "$SCRIPT_DIR/bat" -type f -print0)
+    fi
 
     # Fastfetch
     remove_managed_file "$SCRIPT_DIR/fastfetch/config.jsonc" "$TARGET_HOME/.config/fastfetch/config.jsonc" "Fastfetch config"
