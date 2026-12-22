@@ -27,6 +27,10 @@ The terminal uses a nearly opaque **Rosé Pine** background (`0.92` opacity, no 
 | `Ctrl+Shift+E` | Pick a path and open it in Neovim |
 | `Ctrl+Shift+A > M/L` | Increase / decrease background opacity |
 
+## KDE Icon Theme
+
+The installer deploys the included **Kaze-dark** icon theme to `~/.local/share/icons/Kaze-dark`. It includes matching headphone artwork for Bluetooth headset devices such as Cosmobuds.
+
 ## Theme & Transparency
 
 The same Rosé Pine palette is applied across Kitty, Starship, Zsh/Bash, fzf, Neovim, Helix, tmux, btop, bat, Fastfetch, and OpenCode:

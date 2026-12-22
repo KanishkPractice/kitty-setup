@@ -259,6 +259,16 @@ while IFS= read -r -d '' file; do
     deploy "$file" "$TARGET_HOME/.config/kitty/$rel"
 done < <(find "$SCRIPT_DIR/kitty" -type f ! -path '*/backup-*' -print0)
 
+if [[ -d "$SCRIPT_DIR/icons/Kaze-dark" ]]; then
+    while IFS= read -r -d '' file; do
+        rel="${file#"$SCRIPT_DIR/icons/Kaze-dark/"}"
+        deploy "$file" "$TARGET_HOME/.local/share/icons/Kaze-dark/$rel"
+    done < <(find "$SCRIPT_DIR/icons/Kaze-dark" -type f -print0)
+    if command -v kbuildsycoca6 >/dev/null 2>&1; then
+        as_user kbuildsycoca6 --noincremental >/dev/null 2>&1 || warn "Could not refresh KDE's icon cache."
+    fi
+fi
+
 for file in "$SCRIPT_DIR"/bin/*; do
     [[ -f "$file" ]] || continue
     name="${file##*/}"
