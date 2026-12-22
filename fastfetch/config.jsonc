@@ -72,13 +72,13 @@
       "type": "command",
       "key": "{#38;2;196;167;231}│  {#38;2;196;167;231}󰀄 {#38;2;144;140;170}HOST  ",
       "text": "host=$(uname -n 2>/dev/null || printf unknown); now=$(date '+%a %d %b %H:%M'); printf '%-32s  %s\\n' \"${USER:-$(id -un)}@$host\" \"$now\"",
-      "format": "{#38;2;224;222;244}{result<73}{#}{#38;2;196;167;231}│"
+      "format": "{#38;2;224;222;244}{result<74}{#}{#38;2;196;167;231}│"
     },
     {
       "type": "command",
       "key": "{#38;2;196;167;231}│  {#38;2;196;167;231}󰣇 {#38;2;144;140;170}OS  ",
       "text": "distro=$(. /etc/os-release 2>/dev/null && echo \"$PRETTY_NAME\" || uname -s); arch=$(uname -m); kernel=$(uname -r); upt=$(uptime -p 2>/dev/null | sed -E 's/^up //; s/ days?/d/g; s/ hours?/h/g; s/ minutes?/m/g; s/ seconds?/s/g; s/, / /g'); printf '%-32s  %-20s  %s\\n' \"$distro $arch\" \"$kernel\" \"$upt\"",
-      "format": "{#38;2;224;222;244}{result<73}{#}{#38;2;196;167;231}│"
+      "format": "{#38;2;224;222;244}{result<74}{#}{#38;2;196;167;231}│"
     },
     {
       "type": "custom",
@@ -108,7 +108,7 @@
     {
       "type": "memory",
       "key": "{#38;2;196;167;231}│  {#38;2;235;111;146}󰍛 {#38;2;144;140;170}RAM  ",
-      "format": "{used>9} {#38;2;110;106;134}/{#} {total<14}  {percentage-bar}  {percentage>4}               {#38;2;196;167;231}│",
+      "format": "{used>9} {#38;2;110;106;134}/{#} {total<14}  {percentage-bar}  {percentage>4}              {#38;2;196;167;231}│",
       "percent": {
         "type": 3
       }
@@ -116,7 +116,7 @@
     {
       "type": "disk",
       "key": "{#38;2;196;167;231}│  {#38;2;246;193;119}󰋊 {#38;2;144;140;170}DISK  ",
-      "format": "{size-used>9} {#38;2;110;106;134}/{#} {size-total<14}  {size-percentage-bar}  {size-percentage>4}  {filesystem<7}      {#38;2;196;167;231}│",
+      "format": "{size-used>9} {#38;2;110;106;134}/{#} {size-total<14}  {size-percentage-bar}  {size-percentage>4}  {filesystem<7}     {#38;2;196;167;231}│",
       "folders": "/",
       "percent": {
         "type": 3
@@ -149,37 +149,37 @@
     {
       "type": "display",
       "key": "{#38;2;235;188;186}│  {#38;2;196;167;231}󰍹 {#38;2;144;140;170}RES  ",
-      "format": "{width>4}x{height<4} @ {refresh-rate>3}Hz         {name<42}      {#38;2;235;188;186}│"
+      "format": "{width>4}x{height<4} @ {refresh-rate>3}Hz         {name<42}       {#38;2;235;188;186}│"
     },
     {
       "type": "wm",
       "key": "{#38;2;235;188;186}│  {#38;2;196;167;231}󰖲 {#38;2;144;140;170}WM  ",
-      "format": "{pretty-name<24}  {protocol-name<17}                             {#38;2;235;188;186}│"
+      "format": "{pretty-name<24}  {protocol-name<17}                              {#38;2;235;188;186}│"
     },
     {
       "type": "de",
       "key": "{#38;2;235;188;186}│  {#38;2;235;188;186}󰧨 {#38;2;144;140;170}DE  ",
-      "format": "{pretty-name<24}  {version<17}                             {#38;2;235;188;186}│"
+      "format": "{pretty-name<24}  {version<17}                              {#38;2;235;188;186}│"
     },
     {
       "type": "terminal",
       "key": "{#38;2;235;188;186}│  {#38;2;235;111;146}󰆍 {#38;2;144;140;170}TERM  ",
-      "format": "{pretty-name<24}  {version<17}                             {#38;2;235;188;186}│"
+      "format": "{pretty-name<24}  {version<17}                              {#38;2;235;188;186}│"
     },
     {
       "type": "shell",
       "key": "{#38;2;235;188;186}│  {#38;2;246;193;119}󰆍 {#38;2;144;140;170}SHELL  ",
-      "format": "{pretty-name<24}  {version<17}                             {#38;2;235;188;186}│"
+      "format": "{pretty-name<24}  {version<17}                              {#38;2;235;188;186}│"
     },
     {
       "type": "wifi",
       "key": "{#38;2;235;188;186}│  {#38;2;196;167;231}󰖩 {#38;2;144;140;170}WIFI  ",
-      "format": "{?ssid}{ssid<27}  {signal-quality-bar}     {signal-quality>3}%  {protocol<8}{?}{/ssid}{{#38;2;110;106;134}}Disconnected                                                             {#}{/}{#38;2;235;188;186}│"
+      "format": "{?ssid}{ssid<27}  {signal-quality-bar}     {signal-quality>3}%  {protocol<8} {#}{?}{/ssid}{{#38;2;110;106;134}}Disconnected                                                               {#}{/}{#38;2;235;188;186}│"
     },
     {
       "type": "packages",
       "key": "{#38;2;235;188;186}│  {#38;2;246;193;119}󰏗 {#38;2;144;140;170}PKGS  ",
-      "format": "{pacman<24}  packages (pacman)                             {#38;2;235;188;186}│"
+      "format": "{pacman<24}  packages (pacman)                                {#38;2;235;188;186}│"
     },
     {
       "type": "custom",
