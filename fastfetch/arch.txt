@@ -2,17 +2,21 @@ $1                  -`
 $1                 .o+`
 $2                `ooo/
 $2               `+oooo:
+$2               `+oooo:
 $3              `+oooooo:
 $3              -+oooooo+:
 $4            `/:-:++oooo+:
+$4           `/++++/+++++++:
 $4           `/++++/+++++++:
 $5          `/++++++++++++++:
 $5         `/+++ooooooooooooo/`
 $5        ./ooosssso++osssssso+`
 $6       .oossssso-````/ossssss+`
+$6       .oossssso-````/ossssss+`
 $6      -osssssso.      :ssssssso.
 $7     :osssssss/        osssso+++.
 $7    /ossssssss/        +ssssooo/-
+$8  `/ossssso+/:-        -:/+osssso+-
 $8  `/ossssso+/:-        -:/+osssso+-
 $8 `+sso+:-`                 `.-/+oso:
 $9`++:.                           `-/+/
