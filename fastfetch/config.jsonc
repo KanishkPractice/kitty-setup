@@ -69,7 +69,7 @@
     {
       "type": "command",
       "key": "{#38;2;196;167;231}│  {#38;2;196;167;231}{#38;2;144;140;170}OS  ",
-      "text": "distro=$(. /etc/os-release 2>/dev/null && echo \"$PRETTY_NAME\" || uname -s); arch=$(uname -m); kernel=$(uname -r); upt=$(uptime -p 2>/dev/null | sed -E 's/^up //; s/ days?/d/g; s/ hours?/h/g; s/ minutes?/m/g; s/ seconds?/s/g; s/, / /g'); printf '%-29s  %-20s  %s\\n' \"$distro $arch\" \"$kernel\" \"$upt\"",
+      "text": "distro=$(. /etc/os-release 2>/dev/null && echo \"$PRETTY_NAME\" || uname -s); arch=$(uname -m); kernel=$(uname -r); upt=$(uptime -p 2>/dev/null | sed -E 's/^up //; s/ days?/d/g; s/ hours?/h/g; s/ minutes?/m/g; s/ seconds?/s/g; s/, / /g'); printf '%-32s  %-20s  %s\\n' \"$distro $arch\" \"$kernel\" \"$upt\"",
       "format": "{#38;2;224;222;244}{result<74}{#}{#38;2;196;167;231}│"
     },
     {
@@ -133,7 +133,7 @@
     {
       "type": "display",
       "key": "{#38;2;235;188;186}│  {#38;2;196;167;231}{#38;2;144;140;170}RES  ",
-      "format": "{width>4}x{height<4} @ {refresh-rate>3}Hz               {name<42}{#38;2;235;188;186}│"
+      "format": "{width>4}x{height<4} @ {refresh-rate>3}Hz         {name<42}      {#38;2;235;188;186}│"
     },
     {
       "type": "wm",
@@ -163,7 +163,7 @@
     {
       "type": "packages",
       "key": "{#38;2;235;188;186}│  {#38;2;246;193;119}{#38;2;144;140;170}PKGS  ",
-      "format": "{pacman<30}  packages (pacman)                         {#38;2;235;188;186}│"
+      "format": "{pacman<24}  packages (pacman)                           {#38;2;235;188;186}│"
     },
     {
       "type": "custom",
