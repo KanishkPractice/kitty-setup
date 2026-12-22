@@ -43,7 +43,7 @@ The same Rosé Pine palette is applied across Kitty, Starship, Zsh/Bash, fzf, Ne
 
 * **Interactive Tab Completion (`fzf-tab`)**: Press `Tab` on `cd`, `git`, or flags to open floating fuzzy search popups with live directory and syntax previews.
 * **Neovim Scrollback Pager**: Press `Ctrl+Shift+S` to dump terminal history directly into Neovim with full colors, search (`/`), and visual selection (`q` exits).
-* **Smart Tab Bar Visibility**: Change `tab_bar_min_tabs 1` (always-on dock) to `2` in `~/.config/kitty/kitty.conf` to auto-hide the pill bar until a second tab is created.
+* **Smart Tab Bar Visibility**: `tab_bar_min_tabs 2` hides the pill bar when one tab is open and shows it when a second tab is created.
 * **Seamless Remote SSH (`kssh`)**: Use `kssh user@host` (or `kitten ssh`) to automatically sync Kitty terminfo and enable clipboard forwarding on remote machines.
 * **Smart Fastfetch Dashboard (`ff` / `ffw`)**: Shell launch and `ff` adapt to terminal width (centered Arch logo + 104-column cards, no-logo cards, or 68-column compact cards) with a cascade reveal, semantic usage bars, CPU/GPU temps, Wi-Fi, and MPRIS media info. `ffw` opens a live-updating Fastfetch split while keeping keyboard focus in your current shell.
 * **Colorful CLI & Repo Tools**: `cat` (`bat -pp`) and `catp` (`bat`) syntax-highlight files, `ls`/`ll`/`la`/`lt` use `eza --icons --git`, `grep`/`diff`/`ip` enable color by default, `grc` colorizes system commands (`df`, `free`, `ps`, `ping`, etc.), `of` runs `onefetch` for git repo summaries, and `lolcat` adds rainbow output.
