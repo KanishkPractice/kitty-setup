@@ -163,7 +163,7 @@
     {
       "type": "packages",
       "key": "{#38;2;235;188;186}│  {#38;2;246;193;119}󰏗 {#38;2;144;140;170}PKGS  ",
-      "format": "{pacman<24}  packages (pacman)                           {#38;2;235;188;186}│"
+      "format": "{pacman<24}  packages (pacman)                               {#38;2;235;188;186}│"
     },
     {
       "type": "custom",
