@@ -140,7 +140,7 @@
     {
       "type": "wifi",
       "key": "{#38;2;235;188;186}│  {#38;2;196;167;231}{#38;2;144;140;170}WIFI  ",
-      "format": "{?ssid}{ssid<24} {signal-quality-bar} {signal-quality<4} {band<13}{?}{/ssid}{{#38;2;110;106;134}}Disconnected                                         {#}{/}{#38;2;235;188;186}│"
+      "format": "{?ssid}{ssid<23} {signal-quality-bar} {signal-quality<4} {band<13}{?}{/ssid}{{#38;2;110;106;134}}Disconnected                                         {#}{/}{#38;2;235;188;186}│"
     },
     {
       "type": "packages",
