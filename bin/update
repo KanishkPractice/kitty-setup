@@ -95,7 +95,7 @@ RULE_W=76 # width of full-width dividers
 SPIN_FRAMES=("⠋" "⠙" "⠹" "⠸" "⠼" "⠴" "⠦" "⠧" "⠇" "⠏")
 SPIN_WAVES=("▰▱▱▱▱" "▱▰▱▱▱" "▱▱▰▱▱" "▱▱▱▰▱" "▱▱▱▱▰" "▱▱▱▰▱" "▱▱▰▱▱" "▰▱▱▱▱")
 SPIN_COLORS=("$ACCENT" "$AQUA" "$LAVENDER" "$PEACH" "$MAUVE" "$MINT")
-BATTERY_FRAMES=("▱▱▱▱" "▰▱▱▱" "▰▰▱▱" "▰▰▰▱" "▰▰▰▰" "▰▰▰▱" "▰▰▱▱" "▰▱▱▱")
+BATTERY_FRAMES=("[▱▱▱▱]" "[▰▱▱▱]" "[▰▰▱▱]" "[▰▰▰▱]" "[▰▰▰▰]" "[▰▰▰▱]" "[▰▰▱▱]" "[▰▱▱▱]")
 
 # Trim a string to a maximum visible length with an ellipsis
 truncate_text() {
@@ -165,7 +165,7 @@ spin() {
             "${SPIN_COLORS[$c]}" "${SPIN_FRAMES[$i]}" "$NC" \
             "$DIM" "$msg" "$NC" \
             "${SPIN_COLORS[$c]}" "${BATTERY_FRAMES[$w]}" "$NC" \
-            "$SLATE" "$elapsed" "$NC"
+            "$SLATE" "$(printf '%3s' "$elapsed")" "$NC"
         i=$(( (i + 1) % ${#SPIN_FRAMES[@]} ))
         w=$(( (w + 1) % ${#SPIN_WAVES[@]} ))
         (( i % 3 == 0 )) && c=$(( (c + 1) % ${#SPIN_COLORS[@]} ))
@@ -209,7 +209,7 @@ spin_live() {
             "${SPIN_COLORS[$c]}" "${SPIN_FRAMES[$i]}" "$NC" \
             "$DIM" "$msg" "$NC" \
             "${SPIN_COLORS[$c]}" "${BATTERY_FRAMES[$w]}" "$NC" \
-            "$SLATE" "$elapsed" "$NC"
+            "$SLATE" "$(printf '%3s' "$elapsed")" "$NC"
         printf '%b  %b└─%b %b%s%b\n' \
             "$CLEAR_LINE" "$RULE_CLR" "$NC" "$SLATE" "${last_line:-running...}" "$NC"
         printf '\033[2A'
