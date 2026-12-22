@@ -376,24 +376,24 @@ _ff_smart() {
     if [[ -z "$_cols" ]] || (( _cols <= 0 )); then
         _cols=${COLUMNS:-0}
     fi
-    if (( _cols >= 156 )); then
+    # The full layout is 104 columns plus the 39-column logo and 15 columns
+    # of logo padding. Keep it logo-free until the complete 158-column layout fits.
+    if (( _cols >= 158 )); then
         _cmd="fastfetch"
-    elif (( _cols >= 145 )); then
-        _cmd="fastfetch --logo-padding-right $(( _cols - 142 ))"
     elif (( _cols >= 105 )); then
         _cmd="fastfetch --logo none"
-    else
+    elif (( _cols >= 68 )); then
         _cmd="fastfetch --config $HOME/.config/fastfetch/config-compact.jsonc"
+    else
+        _cmd="fastfetch --config $HOME/.config/fastfetch/config-minimal.jsonc"
     fi
     if command -v script >/dev/null 2>&1; then
         local _out _line
         _out=$(script -qefc "$_cmd" /dev/null 2>/dev/null)
-        printf '\e[?25l'
         while IFS= read -r _line; do
             printf '%s\n' "$_line"
             sleep 0.01
         done <<< "$_out"
-        printf '\e[?25h'
     else
         eval "command $_cmd"
     fi

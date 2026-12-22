@@ -1,7 +1,8 @@
-// Rosé Pine - wide floating cards (104 cols + 37-col Arch logo)
+// Rosé Pine - wide floating cards (104-col card + 39-col logo + 15-col padding)
 // SYSTEM: iris  |  HARDWARE: iris  |  WORKSPACE: rose
-// Geometry: card width 104, value area 90, logo block 52 -> total 156 cols
+// Geometry: card width 104, logo block 54 -> total 158 cols
 {
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
   "logo": {
     "type": "file",
     "source": "$HOME/.config/fastfetch/arch.txt",

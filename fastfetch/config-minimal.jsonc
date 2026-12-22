@@ -20,37 +20,5 @@
       "9": "#ebbcba"
     }
   },
-  "display": {
-    "separator": "",
-    "key": {
-      "width": 8
-    },
-    "percent": {
-      "type": [
-        "bar",
-        "num"
-      ],
-      "ndigits": 0,
-      "color": {
-        "green": "38;2;196;167;231",
-        "yellow": "38;2;246;193;119",
-        "red": "38;2;235;111;146"
-      }
-    },
-    "bar": {
-      "char": {
-        "elapsed": "\u2501",
-        "total": "\u2500"
-      },
-      "border": {
-        "left": "",
-        "right": ""
-      },
-      "color": {
-        "total": "38;2;64;61;82"
-      },
-      "width": 10
-    }
-  },
   "modules": []
 }
