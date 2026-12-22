@@ -4,7 +4,7 @@ A Rosé Pine themed terminal and CLI setup for Arch Linux and Fedora. It configu
 
 ## Preview
 
-_Screenshot coming soon._
+![Rosé Pine Kitty terminal with the Fastfetch system dashboard](terminal_screenshot.png)
 
 ## Install
 
