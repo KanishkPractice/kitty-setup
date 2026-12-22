@@ -5,8 +5,8 @@ add_newline = false
 scan_timeout = 10
 command_timeout = 500
 
-format = """[╭──](bold #c4a7e7) ($username$hostname )$directory([─ ](bold #c4a7e7)$git_branch)($git_state)($git_status)$status
-$character"""
+format = """  [╭──](bold #c4a7e7) ($username$hostname )$directory([─ ](bold #c4a7e7)$git_branch)($git_state)($git_status)$status
+  $character"""
 
 right_format = """$python$nodejs$cmd_duration"""
 
