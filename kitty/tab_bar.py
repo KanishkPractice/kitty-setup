@@ -11,6 +11,7 @@ ICON_MAP = {
     'zsh': '󰉋', 'bash': '󰉋', 'fish': '󰉋', 'sh': '󰉋',
     'nvim': '', 'vim': '', 'helix': '󰈺', 'hx': '󰈺',
     'git': '󰊢', 'btop': '󰄯', 'fastfetch': '󰄛',
+    'codex': '󰆍', 'opencode': '󰆍',
     'python': '', 'node': '󰎙',
 }
 HOME = os.path.expanduser('~')
@@ -38,6 +39,21 @@ def get_tab_title(tab):
     exe_lower = (exe or '').lower()
     cmd_token = raw_title.split()[0] if raw_title else exe_lower
     cmd_name = os.path.basename(cmd_token).lower()
+    title_lower = raw_title.lower()
+    if 'codex' in exe_lower or 'codex' in title_lower or 'dangerously-skip-permissions' in title_lower:
+        return f"󰆍 codex{' 󰖲' + str(tab.num_windows) if tab.num_windows > 1 else ''}{' 󰖯' if tab.layout_name == 'stack' else ''}{' ' if tab.needs_attention else (' ●' if tab.has_activity_since_last_focus else '')}"
+
+    # Shell and TUI titles often include the whole task or command. Prefer the
+    # current folder so the tab remains short and readable like the prompt.
+    folder_title = os.path.basename(cwd.rstrip('/')) if cwd and cwd != HOME else '~'
+    if exe_lower in SHELLS or (folder_title != '~' and title_lower.endswith(folder_title.lower())):
+        icon = '󰉋'
+        label = folder_title or '~'
+        if len(label) > 20: label = label[:19] + '…'
+        win_badge = f' 󰖲{tab.num_windows}' if tab.num_windows > 1 else ''
+        layout_badge = ' 󰖯' if tab.layout_name == 'stack' else ''
+        alert_badge = ' ' if tab.needs_attention else (' ●' if tab.has_activity_since_last_focus else '')
+        return f'{icon} {label}{win_badge}{layout_badge}{alert_badge}'
     app = get_app_name(exe_lower, cmd_name)
     if app in ICON_MAP and app not in SHELLS:
         icon = ICON_MAP[app]
@@ -62,6 +78,7 @@ def get_tab_title(tab):
     return f'{icon} {label}{win_badge}{layout_badge}{alert_badge}'
 
 INDEX_BADGES = ('➊', '➋', '➌', '➍', '➎', '➏', '➐', '➑', '➒', '➓')
+BAR_BACKGROUND = as_rgb('#191724')
 
 def draw_tab(draw_data, screen, tab, before, max_tab_length, index, is_last, extra_data):
     if tab.is_active:
@@ -79,13 +96,13 @@ def draw_tab(draw_data, screen, tab, before, max_tab_length, index, is_last, ext
         available = max_tab_length - overhead
         if available <= 0: content = ''
         elif len(content) > available: content = (content[:available-1] + '…') if available > 1 else content[:1]
-    screen.cursor.bg = 0; screen.cursor.fg = bg; screen.cursor.bold = False
+    screen.cursor.bg = BAR_BACKGROUND; screen.cursor.fg = bg; screen.cursor.bold = False
     screen.draw('')
     screen.cursor.bg = bg; screen.cursor.fg = fg; screen.cursor.bold = tab.is_active
-    screen.draw(f' {badge}  {content} ')
-    screen.cursor.bg = 0; screen.cursor.fg = bg; screen.cursor.bold = False
+    screen.draw(f' {badge} {content} ')
+    screen.cursor.bg = BAR_BACKGROUND; screen.cursor.fg = bg; screen.cursor.bold = False
     screen.draw('')
     if not is_last:
-        screen.cursor.bg = 0; screen.cursor.fg = 0; screen.draw('  ')
-    screen.cursor.bg = 0; screen.cursor.fg = 0
+        screen.cursor.bg = BAR_BACKGROUND; screen.cursor.fg = BAR_BACKGROUND; screen.draw('  ')
+    screen.cursor.bg = BAR_BACKGROUND; screen.cursor.fg = BAR_BACKGROUND
     return screen.cursor.x
