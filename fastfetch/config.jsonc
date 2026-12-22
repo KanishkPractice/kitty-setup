@@ -7,7 +7,7 @@
     "type": "file",
     "source": "$HOME/.config/fastfetch/arch.txt",
     "padding": {
-      "top": 4,
+      "top": 0,
       "left": 5,
       "right": 10
     },
