@@ -59,7 +59,8 @@ def get_tab_title(tab):
         icon = ICON_MAP[app]
         label = app
         if app in EDITORS:
-            label = label  # simplified
+            folder_title = '~' if not cwd or cwd == HOME else os.path.basename(cwd.rstrip('/')) or '~'
+            label = folder_title if folder_title != '~' else app
     elif raw_title.startswith('~') or raw_title.startswith('/'):
         folder = os.path.basename(raw_title.rstrip('/')) or '~'
         icon = '󰉋'
