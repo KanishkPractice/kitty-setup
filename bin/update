@@ -95,6 +95,7 @@ RULE_W=76 # width of full-width dividers
 SPIN_FRAMES=("⠋" "⠙" "⠹" "⠸" "⠼" "⠴" "⠦" "⠧" "⠇" "⠏")
 SPIN_WAVES=("▰▱▱▱▱" "▱▰▱▱▱" "▱▱▰▱▱" "▱▱▱▰▱" "▱▱▱▱▰" "▱▱▱▰▱" "▱▱▰▱▱" "▰▱▱▱▱")
 SPIN_COLORS=("$ACCENT" "$AQUA" "$LAVENDER" "$PEACH" "$MAUVE" "$MINT")
+BATTERY_FRAMES=("▱▱▱▱" "▰▱▱▱" "▰▰▱▱" "▰▰▰▱" "▰▰▰▰" "▰▰▰▱" "▰▰▱▱" "▰▱▱▱")
 
 # Trim a string to a maximum visible length with an ellipsis
 truncate_text() {
@@ -163,7 +164,7 @@ spin() {
             "$CLEAR_LINE" \
             "${SPIN_COLORS[$c]}" "${SPIN_FRAMES[$i]}" "$NC" \
             "$DIM" "$msg" "$NC" \
-            "${SPIN_COLORS[$c]}" "${SPIN_WAVES[$w]}" "$NC" \
+            "${SPIN_COLORS[$c]}" "${BATTERY_FRAMES[$w]}" "$NC" \
             "$SLATE" "$elapsed" "$NC"
         i=$(( (i + 1) % ${#SPIN_FRAMES[@]} ))
         w=$(( (w + 1) % ${#SPIN_WAVES[@]} ))
@@ -207,7 +208,7 @@ spin_live() {
             "$CLEAR_LINE" \
             "${SPIN_COLORS[$c]}" "${SPIN_FRAMES[$i]}" "$NC" \
             "$DIM" "$msg" "$NC" \
-            "${SPIN_COLORS[$c]}" "${SPIN_WAVES[$w]}" "$NC" \
+            "${SPIN_COLORS[$c]}" "${BATTERY_FRAMES[$w]}" "$NC" \
             "$SLATE" "$elapsed" "$NC"
         printf '%b  %b└─%b %b%s%b\n' \
             "$CLEAR_LINE" "$RULE_CLR" "$NC" "$SLATE" "${last_line:-running...}" "$NC"
@@ -271,10 +272,10 @@ _gradient_chars() {
         printf '%s' "$out"
         return 0
     fi
-    # Seamless loop: sapphire -> aqua -> lavender -> peach -> sapphire
-    local -a sr=(122 125 187 255 122)
-    local -a sg=(162 207 154 158 162)
-    local -a sb=(247 255 247 100 247)
+    # Seamless Rosé Pine loop: foam -> iris -> rose -> gold -> foam
+    local -a sr=(156 196 235 246 156)
+    local -a sg=(207 167 188 193 207)
+    local -a sb=(216 231 186 119 216)
     local span=4000 denom=$(( count > 1 ? count - 1 : 1 ))
     for (( i=0; i<count; i++ )); do
         local t=$(( (i * span / denom + phase) % span ))
@@ -297,9 +298,9 @@ _shimmer_text() {
         printf '%s' "$text"
         return 0
     fi
-    local -a sr=(122 125 187 255 122)
-    local -a sg=(162 207 154 158 162)
-    local -a sb=(247 255 247 100 247)
+    local -a sr=(156 196 235 246 156)
+    local -a sg=(207 167 188 193 207)
+    local -a sb=(216 231 186 119 216)
     local span=4000 denom=$(( n > 1 ? n - 1 : 1 ))
     for (( i=0; i<n; i++ )); do
         ch="${text:$i:1}"
@@ -333,9 +334,9 @@ typewrite_gradient() {
         _shimmer_text "$text" 0 true
         return 0
     fi
-    local -a sr=(158 125 122 187 255 158)
-    local -a sg=(206 207 162 154 158 206)
-    local -a sb=(106 255 247 247 100 106)
+    local -a sr=(156 196 235 246 156 196)
+    local -a sg=(207 167 188 193 207 167)
+    local -a sb=(216 231 186 119 216 231)
     local i n=${#text} ch
     local span=5000 denom=$(( n > 1 ? n - 1 : 1 ))
     for (( i=0; i<n; i++ )); do

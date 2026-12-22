@@ -321,6 +321,7 @@ fi
 deploy "$SCRIPT_DIR/.tmux.conf" "$TARGET_HOME/.tmux.conf"
 deploy "$SCRIPT_DIR/fastfetch/config.jsonc" "$TARGET_HOME/.config/fastfetch/config.jsonc"
 deploy "$SCRIPT_DIR/fastfetch/config-compact.jsonc" "$TARGET_HOME/.config/fastfetch/config-compact.jsonc"
+deploy "$SCRIPT_DIR/fastfetch/config-minimal.jsonc" "$TARGET_HOME/.config/fastfetch/config-minimal.jsonc"
 deploy "$SCRIPT_DIR/fastfetch/media.py" "$TARGET_HOME/.config/fastfetch/media.py"
 deploy "$SCRIPT_DIR/fastfetch/arch.png" "$TARGET_HOME/.config/fastfetch/arch.png"
 deploy "$SCRIPT_DIR/fastfetch/arch.txt" "$TARGET_HOME/.config/fastfetch/arch.txt"
