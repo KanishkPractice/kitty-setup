@@ -4,7 +4,7 @@ Install the complete setup by running `./install.sh` from this directory. It che
 
 ## Kitty
 
-The terminal uses a softly translucent **Rosé Pine** background (`0.99` opacity with blur) over `#191724`, a floating rounded pill tab bar that inherits the same background, and `JetBrainsMono Nerd Font` at `13 pt` with a slashed zero (modern font alternatives are commented in `kitty.conf` and Fantasque Nerd Font is bundled). Starship uses a right-facing arrow in warm rose/gold for both successful and failed commands. Adjust Kitty's background opacity on the fly using `Ctrl+Shift+A` then `M` (increase), `L` (decrease), `D` (default), or `1` (solid).
+The terminal uses a translucent **Rosé Pine** background (`0.90` opacity with blur) over `#191724`, a floating rounded pill tab bar that inherits the same background, and `JetBrainsMono Nerd Font` at `13 pt` with a slashed zero (modern font alternatives are commented in `kitty.conf` and Fantasque Nerd Font is bundled). Starship uses a right-facing arrow in warm rose/gold for both successful and failed commands. Adjust Kitty's background opacity on the fly using `Ctrl+Shift+A` then `M` (increase), `L` (decrease), `D` (default), or `1` (solid).
 
 | Shortcut | Action |
 | --- | --- |
