@@ -1,6 +1,6 @@
-# ── Rosé Pine (Glass) theme for btop ────────────────────────────
-# Translucent Rosé Pine palette matching Kitty. main_bg is empty so
-# btop inherits the terminal background (use with theme_background = false).
+# ── Rosé Pine theme for btop ────────────────────────────────────
+# Rosé Pine palette matching Kitty. main_bg is empty so btop uses the
+# terminal background (use with theme_background = false).
 
 theme[main_bg]=""
 theme[main_fg]="#e0def4"
