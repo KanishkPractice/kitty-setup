@@ -4,7 +4,7 @@ Install the complete setup by running `./install.sh` from this directory. It che
 
 ## Kitty
 
-The terminal uses a translucent **Rosé Pine** background (`0.90` opacity with blur) over `#191724`, a floating rounded pill tab bar that inherits the same background, and `JetBrainsMono Nerd Font` at `13 pt` with a slashed zero (modern font alternatives are commented in `kitty.conf` and Fantasque Nerd Font is bundled). Starship uses a right-facing arrow in warm rose/gold for both successful and failed commands. Adjust Kitty's background opacity on the fly using `Ctrl+Shift+A` then `M` (increase), `L` (decrease), `D` (default), or `1` (solid).
+The terminal uses a translucent **Rosé Pine** background (`0.90` opacity with blur) over `#191724`, a floating rounded pill tab bar that inherits the same background, and `JetBrainsMono Nerd Font` at `13 pt` with a slashed zero (modern font alternatives are commented in `kitty.conf` and Fantasque Nerd Font is bundled). Starship uses a right-facing arrow in warm rose/gold for both successful and failed commands. `Ctrl+Shift+A` then `M` or `L` changes opacity; `D` restores the configured 0.90 default and `1` makes it solid.
 
 | Shortcut | Action |
 | --- | --- |
@@ -44,6 +44,7 @@ The same Rosé Pine palette is applied across Kitty, Starship, Zsh/Bash, fzf, Ne
 * **Interactive Tab Completion (`fzf-tab`)**: Press `Tab` on `cd`, `git`, or flags to open floating fuzzy search popups with live directory and syntax previews.
 * **Neovim Scrollback Pager**: Press `Ctrl+Shift+S` to dump terminal history directly into Neovim with full colors, search (`/`), and visual selection (`q` exits).
 * **Smart Tab Bar**: Custom Rosé Pine pills use short app/folder names; editor tabs show the current project folder. The bar hides with one tab and appears when you open a second tab.
+* **KDE window frame**: Kitty's title-bar buttons and outer corner shape come from KDE/KWin; Kitty can match the Wayland title-bar color to its terminal background, but KDE controls the outer corner radius.
 * **Seamless Remote SSH (`kssh`)**: Use `kssh user@host` (or `kitten ssh`) to automatically sync Kitty terminfo and enable clipboard forwarding on remote machines.
 * **Smart Fastfetch Dashboard (`ff` / `ffw`)**: Shell launch and `ff` adapt to terminal width (centered Arch logo + 104-column cards, no-logo cards, or 68-column compact cards) with a cascade reveal, semantic usage bars, CPU/GPU temps, Wi-Fi, and MPRIS media info. `ffw` opens a live-updating Fastfetch split while keeping keyboard focus in your current shell.
 * **Colorful CLI & Repo Tools**: `cat` (`bat -pp`) and `catp` (`bat`) syntax-highlight files, `ls`/`ll`/`la`/`lt` use `eza --icons --git`, `grep`/`diff`/`ip` enable color by default, `grc` colorizes system commands (`df`, `free`, `ps`, `ping`, etc.), `of` runs `onefetch` for git repo summaries, and `lolcat` adds rainbow output.

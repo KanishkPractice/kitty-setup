@@ -158,7 +158,7 @@ export PATH="$USER_BIN:$PATH"
 
 info "Checking packages via $PM package manager"
 if [[ "$PM" == "pacman" ]]; then
-    packages=(kitty zsh fzf zoxide fontconfig curl git bat eza ripgrep fd btop tealdeer git-delta cmatrix neovim helix gcc make tar unzip fastfetch tmux lazygit starship ttf-jetbrains-mono-nerd grc onefetch lolcat python)
+    packages=(kitty zsh fzf zoxide fontconfig curl git bat eza ripgrep fd btop tealdeer git-delta cmatrix neovim helix gcc make tar unzip fastfetch tmux lazygit starship ttf-jetbrains-mono-nerd pacman-contrib grc onefetch lolcat python)
     missing_packages=()
     for pkg in "${packages[@]}"; do
         if ! pacman -Q "$pkg" >/dev/null 2>&1; then
@@ -283,7 +283,13 @@ while IFS= read -r -d '' file; do
 done < <(find "$SCRIPT_DIR/kitty" -type f ! -path '*/backup-*' -print0)
 
 for file in "$SCRIPT_DIR"/bin/*; do
-    [[ -f "$file" ]] && deploy "$file" "$USER_BIN/${file##*/}" 0755
+    [[ -f "$file" ]] || continue
+    name="${file##*/}"
+    if [[ "$DISTRO" == "fedora" && ( "$name" == update || "$name" == check-updates ) ]]; then
+        info "Skipping Arch-only command: $name"
+        continue
+    fi
+    deploy "$file" "$USER_BIN/$name" 0755
 done
 
 deploy "$SCRIPT_DIR/starship.toml" "$TARGET_HOME/.config/starship.toml"

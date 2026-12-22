@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+if ! command -v pacman >/dev/null 2>&1; then
+    printf 'check-updates is available on Arch Linux only.\n' >&2
+    exit 2
+fi
+if ! command -v checkupdates >/dev/null 2>&1; then
+    printf 'Install pacman-contrib to enable the safe Arch update check.\n' >&2
+    exit 2
+fi
+
+arch_updates=$(checkupdates 2>/dev/null || true)
+aur_updates=""
+if command -v yay >/dev/null 2>&1; then
+    aur_updates=$(yay -Qua 2>/dev/null || true)
+elif command -v paru >/dev/null 2>&1; then
+    aur_updates=$(paru -Qua 2>/dev/null || true)
+fi
+flatpak_updates=""
+if command -v flatpak >/dev/null 2>&1; then
+    flatpak_updates=$(flatpak remote-ls --updates --columns=application 2>/dev/null || true)
+fi
+
+count_lines() {
+    if [[ -n "$1" ]]; then
+        printf '%s\n' "$1" | awk 'END { print NR }'
+    else
+        printf '0\n'
+    fi
+}
+
+arch_count=$(count_lines "$arch_updates")
+aur_count=$(count_lines "$aur_updates")
+flatpak_count=$(count_lines "$flatpak_updates")
+printf 'Pending updates: Arch %s · AUR %s · Flatpak %s\n' "$arch_count" "$aur_count" "$flatpak_count"
+if (( arch_count + aur_count + flatpak_count == 0 )); then
+    printf 'Your system is up to date.\n'
+    exit 0
+fi
+for pair in "Arch:$arch_updates" "AUR:$aur_updates" "Flatpak:$flatpak_updates"; do
+    label=${pair%%:*}
+    updates=${pair#*:}
+    [[ -n "$updates" ]] || continue
+    printf '\n%s updates\n' "$label"
+    printf '%s\n' "$updates" | sed 's/^/  /'
+done
