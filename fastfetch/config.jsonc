@@ -149,7 +149,7 @@
     {
       "type": "display",
       "key": "{#38;2;235;188;186}│  {#38;2;196;167;231}󰍹 {#38;2;144;140;170}RES  ",
-      "format": "{width>4}x{height<4} @ {refresh-rate>3}Hz         {name<42}       {#38;2;235;188;186}│"
+      "format": "{width>4}x{height<4} @ {refresh-rate>3}Hz         {name<42}     {#38;2;235;188;186}│"
     },
     {
       "type": "wm",
@@ -174,7 +174,7 @@
     {
       "type": "wifi",
       "key": "{#38;2;235;188;186}│  {#38;2;196;167;231}󰖩 {#38;2;144;140;170}WIFI  ",
-      "format": "{?ssid}{ssid<27}  {signal-quality-bar}     {signal-quality>3}%  {protocol<8}   {#}{?}{/ssid}{{#38;2;110;106;134}}Disconnected                                                                 {#}{/}{#38;2;235;188;186}│"
+      "format": "{?ssid}{ssid<27}  {signal-quality-bar}     {signal-quality>3}%  {protocol<8} {#}{?}{/ssid}{{#38;2;110;106;134}}Disconnected                                                              {#}{/}{#38;2;235;188;186}│"
     },
     {
       "type": "packages",
