@@ -94,7 +94,10 @@ def draw_tab(draw_data, screen, tab, before, max_tab_length, index, is_last, ext
         available = max_tab_length - overhead
         if available <= 0: content = ''
         elif len(content) > available: content = (content[:available-1] + '…') if available > 1 else content[:1]
-    # Square left edge, pointed right edge.
+    # Arrow shape: notched left edge on first tab, pointed right edge on all tabs.
+    if index == 1:
+        screen.cursor.bg = bg; screen.cursor.fg = BAR_BACKGROUND; screen.cursor.bold = False
+        screen.draw('')
     screen.cursor.bg = bg; screen.cursor.fg = fg; screen.cursor.bold = False
     screen.draw(f'{" " * inner_pad}{content}{" " * inner_pad}')
     next_bg = BAR_BACKGROUND
