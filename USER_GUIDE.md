@@ -4,7 +4,7 @@ Install the complete setup by running `./install.sh` from this directory. It che
 
 ## Kitty
 
-The terminal uses a nearly opaque **Rosé Pine** background (`0.92` opacity, no blur) over `#191724`, a floating rounded pill tab bar, and **CaskaydiaCove Nerd Font Mono** at `13 pt` with normal line spacing and a slashed zero. Arch and Fedora installers install the selected font from their package repositories. Starship uses a warm rose/gold prompt. `Ctrl+Shift+A` then `M` or `L` changes opacity; `D` restores the configured 0.92 default and `1` makes it solid. New Kitty windows start at 137 columns × 33 rows.
+The terminal uses a translucent **Rosé Pine** background (0.92 opacity, no blur) in `#191724`, a centered arrow tab bar, and **JetBrainsMono Nerd Font Mono** at `13 pt` with normal line spacing and a slashed zero. Arch and Fedora installers install the selected font from their package repositories. Starship uses a warm rose/gold prompt. `Ctrl+Shift+A` then `M` or `L` changes opacity; `D` restores the 0.92 default and `1` makes it solid. New Kitty windows start at 150 columns × 37 rows.
 
 | Shortcut | Action |
 | --- | --- |
@@ -47,7 +47,7 @@ The same Rosé Pine palette is applied across Kitty, Starship, Zsh/Bash, fzf, Ne
 
 * **Interactive Tab Completion (`fzf-tab`)**: Press `Tab` on `cd`, `git`, or flags to open floating fuzzy search popups with live directory and syntax previews.
 * **Neovim Scrollback Pager**: Press `Ctrl+Shift+S` to dump terminal history directly into Neovim with full colors, search (`/`), and visual selection (`q` exits).
-* **Smart Tab Bar**: Custom Rosé Pine pills use short app/folder names; editor tabs show the current project folder. The bar hides with one tab and appears when you open a second tab.
+* **Smart Tab Bar**: Rosé Pine tabs use short app/folder names; editor tabs show the current project folder. The bar hides with one tab and appears when you open a second tab.
 * **KDE window frame**: Kitty's title-bar buttons and outer corner shape come from KDE/KWin; Kitty can match the Wayland title-bar color to its terminal background, but KDE controls the outer corner radius.
 * **Seamless Remote SSH (`kssh`)**: Use `kssh user@host` (or `kitten ssh`) to automatically sync Kitty terminfo and enable clipboard forwarding on remote machines.
 * **Smart Fastfetch Dashboard (`ff` / `ffw`)**: Shell launch and `ff` adapt to terminal width (full dashboard with Arch logo at 136 columns, no-logo dashboard from 89 columns, compact cards from 68 columns, or logo-only below that) with semantic usage bars, CPU/GPU temperatures, Wi-Fi, and MPRIS media info. In Zsh, `ffw` opens a live-updating Fastfetch split while keeping keyboard focus in your current shell; Bash uses Fastfetch's live watch mode.

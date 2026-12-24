@@ -25,6 +25,7 @@ else
     LOCK_FILE="$STATE_DIR/update-system.lock"
 fi
 LOG_FILE=""
+CHECK_UPDATES="$(dirname -- "${BASH_SOURCE[0]}")/check-updates"
 AUTO_YES=false
 DRY_RUN=false
 FLATPAK_CLEANED=false
@@ -35,7 +36,6 @@ RUN_START_TS=""
 STEP_START_TS=""
 STEP_TOTAL=0
 STEP_CUR=0
-HEADER_SHIMMERED=false
 
 declare -a STEP_NAMES=()
 declare -a STEP_STATUSES=()
@@ -519,26 +519,6 @@ box_top() {
     printf "%b╮%b\n" "$bc" "$NC"
 }
 
-# Animated top border with a gradient sweep
-animate_box_top() {
-    local bc="${1:-$ACCENT}"
-    if ! animations_enabled || [ -z "$ACCENT" ]; then
-        box_top "$bc"
-        return 0
-    fi
-    local k phase
-    printf '%b' "$HIDE_CURSOR"
-    for (( k=0; k<6; k++ )); do
-        phase=$(( k * 700 ))
-        (( k > 0 )) && printf '\033[1A'
-        printf "  %b╭" "$bc"
-        _gradient_chars $((BOX_W + 2)) "─" "$phase"
-        printf "%b╮%b\n" "$bc" "$NC"
-        sleep 0.02
-    done
-    printf '%b' "$SHOW_CURSOR"
-}
-
 box_mid() {
     local bc="${1:-$ACCENT}"
     printf "  %b├%b%s%b%b┤%b\n" "$bc" "$RULE_CLR" "$(printf '─%.0s' $(seq 1 $((BOX_W + 2))))" "$NC" "$bc" "$NC"
@@ -634,12 +614,8 @@ print_header() {
         ts=$(grep -F "starting full system upgrade" /var/log/pacman.log 2>/dev/null | tail -n1 | sed -n 's/^\[\([^T]*\)T\([0-9:]*\).*/\1 \2/p' || true)
         [ -n "$ts" ] && last_sync="$ts"
     fi
-    local root_free host kern helper="pacman" mem_info up_info dry_badge=""
+    local root_free helper="pacman"
     root_free=$(df -Ph / 2>/dev/null | awk 'NR==2 {print $4}')
-    mem_info=$(free -h 2>/dev/null | awk '/^Mem:/ {print $3 "/" $2}')
-    up_info=$(uptime -p 2>/dev/null | sed -e 's/^up //' -e 's/ hours\?/h/g' -e 's/ minutes\?/m/g' -e 's/ days\?/d/g' || true)
-    host=$(uname -n)
-    kern=$(uname -r)
     if [ -n "${AUR_HELPER:-}" ] && command -v "$AUR_HELPER" &>/dev/null; then
         helper="$AUR_HELPER"
     elif command -v yay &>/dev/null; then
@@ -647,42 +623,13 @@ print_header() {
     elif command -v paru &>/dev/null; then
         helper="paru"
     fi
-    local right_badge now_str
-    now_str=$(date '+%a %d %b · %H:%M')
-    if [ "$DRY_RUN" = true ]; then
-        right_badge="${PEACH_BG}${DARK_FG}${BOLD} DRY-RUN ${NC}"
-    else
-        right_badge="${SLATE}󰃰${NC} ${DIM}${now_str}${NC}"
-    fi
-
-    local title_plain="󰣇  ARCH LINUX · System Update & Maintenance"
-
+    local mode="$helper"
+    if [ "$DRY_RUN" = true ]; then mode="Dry run · $helper"; fi
     echo ""
-    animate_box_top "$ACCENT"
-    if animations_enabled && [ -n "$ACCENT" ] && [ "$HEADER_SHIMMERED" = false ]; then
-        HEADER_SHIMMERED=true
-        local k title_fmt
-        printf '%b' "$HIDE_CURSOR"
-        for (( k=0; k<8; k++ )); do
-            (( k > 0 )) && printf '\033[1A'
-            title_fmt=$(_shimmer_text "$title_plain" $(( k * 500 )) true)
-            box_line_split "$title_fmt" "$right_badge" "$ACCENT"
-            sleep 0.035
-        done
-        printf '%b' "$SHOW_CURSOR"
-    else
-        title_fmt=$(_shimmer_text "$title_plain" 0 true)
-        box_line_split "$title_fmt" "$right_badge" "$ACCENT"
-    fi
-    box_mid "$ACCENT"
-    box_columns " ${ACCENT}󰌢${NC} ${DIM}Host${NC}  ${BOLD}${WHITE}$(truncate_text "$host" 18)${NC}" \
-        " ${LAVENDER}󰒋${NC} ${DIM}Kernel${NC}  ${LAVENDER}$(truncate_text "$kern" 16)${NC}" "$ACCENT"
-    box_columns " ${MINT}󰋊${NC} ${DIM}Disk${NC}  ${MINT}${BOLD}${root_free:-?}${NC} ${DIM}free${NC}" \
-        " ${ACCENT}󰍛${NC} ${DIM}RAM${NC}  ${ACCENT}${BOLD}${mem_info:-?}${NC}" "$ACCENT"
-    box_columns " ${PEACH}󰥔${NC} ${DIM}Last -Syu${NC}  ${WHITE}${last_sync}${NC}" \
-        " ${MAUVE}󰒓${NC} ${DIM}Helper${NC} ${MAUVE}$(truncate_text "$helper" 6)${NC} ${SLATE}·${NC} ${MINT}󰅐${NC} ${DIM}Up${NC} ${MINT}$(truncate_text "${up_info:-unknown}" 11)${NC}" "$ACCENT"
+    box_top "$ACCENT"
+    box_line_split " ${BOLD}${WHITE}System maintenance${NC}" "${LAVENDER}$mode${NC} " "$ACCENT"
+    box_columns " Last upgrade  $last_sync" " Root free  ${root_free:-unknown}" "$ACCENT"
     box_bottom "$ACCENT"
-    animate_gradient_rule "$RULE_W" "━"
 }
 
 section() {
@@ -1611,72 +1558,17 @@ confirm_continue_after_sys_fail() {
     fi
 }
 
-_scan_pending_updates() {
-    local out_file="$1"
-    local arch_cnt=0 aur_cnt=0 flat_cnt=0
-    if command -v checkupdates &>/dev/null; then
-        arch_cnt=$(checkupdates 2>/dev/null | wc -l)
-    fi
-    if command -v yay &>/dev/null; then
-        aur_cnt=$(yay -Qua 2>/dev/null | wc -l)
-    elif command -v paru &>/dev/null; then
-        aur_cnt=$(paru -Qua 2>/dev/null | wc -l)
-    fi
-    if command -v flatpak &>/dev/null; then
-        flat_cnt=$(flatpak remote-ls --updates --columns=application 2>/dev/null | sed '/^$/d' | wc -l)
-    fi
-    printf '%s %s %s\n' "$arch_cnt" "$aur_cnt" "$flat_cnt" > "$out_file"
-}
-
-_pending_row() {
-    local arch="$1" aur="$2" flat="$3" phase="${4:-}"
-    local c_arch="$MINT" c_aur="$MINT" c_flat="$MINT" dot="$SLATE"
-    (( arch > 0 )) && c_arch="$PEACH"
-    (( aur > 0 ))  && c_aur="$PEACH"
-    (( flat > 0 )) && c_flat="$PEACH"
-    if [ -n "$phase" ]; then
-        case $(( phase % 3 )) in
-            0) dot="$AQUA" ;;
-            1) dot="$LAVENDER" ;;
-            2) dot="$PEACH" ;;
-        esac
-    fi
-    printf "  ${ACCENT}󰏗${NC} ${DIM}Pending${NC}  ${dot}·${NC}  ${DIM}Arch${NC} ${c_arch}${BOLD}%s${NC}  ${dot}·${NC}  ${MAUVE}󰣇${NC} ${DIM}AUR${NC} ${c_aur}${BOLD}%s${NC}  ${dot}·${NC}  ${LAVENDER}󰏖${NC} ${DIM}Flatpak${NC} ${c_flat}${BOLD}%s${NC}" "$arch" "$aur" "$flat"
-}
-
 show_pending_badges() {
     if [ "$DRY_RUN" = true ]; then
         info "[dry-run] Would scan pending Arch, AUR & Flatpak updates."
-        return 0
+        return
     fi
-    local tmp_cnt arch_cnt=0 aur_cnt=0 flat_cnt=0
-    tmp_cnt=$(mktemp)
-    TEMP_FILES+=("$tmp_cnt")
-    spin "Scanning pending updates..." _scan_pending_updates "$tmp_cnt" || true
-    if [ -s "$tmp_cnt" ]; then
-        read -r arch_cnt aur_cnt flat_cnt < "$tmp_cnt"
+    local counts arch aur flat
+    if ! counts=$("$CHECK_UPDATES" --counts); then
+        warn "Pending update check incomplete."
     fi
-    rm -f "$tmp_cnt"
-
-    if animations_enabled && [ -n "$ACCENT" ]; then
-        local frames=8 f va vb vc
-        printf '%b' "$HIDE_CURSOR"
-        for (( f=1; f<=frames; f++ )); do
-            va=$(( arch_cnt * f / frames ))
-            vb=$(( aur_cnt * f / frames ))
-            vc=$(( flat_cnt * f / frames ))
-            printf '\r\033[2K'
-            _pending_row "$va" "$vb" "$vc" "$f"
-            sleep 0.03
-        done
-        printf '\r\033[2K'
-        _pending_row "$arch_cnt" "$aur_cnt" "$flat_cnt"
-        printf '\n%b' "$SHOW_CURSOR"
-    else
-        _pending_row "$arch_cnt" "$aur_cnt" "$flat_cnt"
-        printf '\n'
-    fi
-    log_line "PENDING: Arch=${arch_cnt} AUR=${aur_cnt} Flatpak=${flat_cnt}"
+    read -r arch aur flat <<< "$counts"
+    info "Pending updates   Arch ${arch:-unknown}   ·   AUR ${aur:-unknown}   ·   Flatpak ${flat:-unknown}"
 }
 
 # Workflows
@@ -1925,13 +1817,8 @@ fi
 
 case "$ACTION" in
     list)
-        if [ -x "$HOME/.local/bin/check-updates" ]; then
-            "$HOME/.local/bin/check-updates"
-        else
-            err "check-updates tool not found."
-            exit 1
-        fi
-        exit 0
+        "$CHECK_UPDATES"
+        exit $?
         ;;
     full)
         acquire_lock
@@ -1972,7 +1859,7 @@ MENU_LABELS=("Full Update" "Selective Update" "List Updates" "System Cleanup" "O
 MENU_DESCS=(
     "Arch, AUR, Flatpak, dev tools & cleanup"
     "Pick individual components to update"
-    "Preview pending Arch, AUR, Flatpak & npm"
+    "Preview Arch, AUR & Flatpak updates"
     "Prune caches, journal logs & orphans"
     "Rank fastest HTTPS mirrors (reflector)"
     "Inspect the most recent maintenance log"
@@ -2081,8 +1968,8 @@ while true; do
         3)
             print_header
             echo ""
-            if [ -x "$HOME/.local/bin/check-updates" ]; then
-                "$HOME/.local/bin/check-updates"
+            if [ -x "$CHECK_UPDATES" ]; then
+                "$CHECK_UPDATES"
             else
                 warn "check-updates tool not found."
             fi

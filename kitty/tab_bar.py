@@ -4,8 +4,8 @@ Custom Kitty tab bar: Floating Rounded Pills
 Provides elegant tabs with Nerd Font icons.
 """
 import os
-from kitty.fast_data_types import Screen, get_boss
-from kitty.tab_bar import DrawData, TabBarData, ExtraData, as_rgb
+from kitty.fast_data_types import Screen, get_boss, wcswidth
+from kitty.tab_bar import DrawData, TabBarData, ExtraData, as_rgb, truncate_line
 
 ICON_MAP = {
     'zsh': '󰉋', 'bash': '󰉋', 'fish': '󰉋', 'sh': '󰉋',
@@ -30,6 +30,9 @@ def get_tab_title(tab):
     tab_obj = boss.tab_for_id(tab.tab_id) if boss else None
     cwd = ''
     exe = ''
+    if tab_obj and tab_obj.name:
+        icon = ICON_MAP.get(tab_obj.name.lower())
+        return f'{icon} {tab_obj.name}' if icon else tab_obj.name
     if tab_obj:
         try: cwd = tab_obj.get_cwd_of_active_window() or ''
         except: pass
@@ -49,7 +52,6 @@ def get_tab_title(tab):
     if exe_lower in SHELLS or (folder_title != '~' and title_lower.endswith(folder_title.lower())):
         icon = '󰉋'
         label = folder_title or '~'
-        if len(label) > 20: label = label[:19] + '…'
         win_badge = f' 󰖲{tab.num_windows}' if tab.num_windows > 1 else ''
         layout_badge = ' 󰖯' if tab.layout_name == 'stack' else ''
         alert_badge = ' ' if tab.needs_attention else (' ●' if tab.has_activity_since_last_focus else '')
@@ -72,38 +74,42 @@ def get_tab_title(tab):
     else:
         icon = ICON_MAP.get(app, '󰉋')
         label = app or raw_title
-    if len(label) > 20: label = label[:19] + '…'
     win_badge = f' 󰖲{tab.num_windows}' if tab.num_windows > 1 else ''
     layout_badge = ' 󰖯' if tab.layout_name == 'stack' else ''
     alert_badge = ' ' if tab.needs_attention else (' ●' if tab.has_activity_since_last_focus else '')
     return f'{icon} {label}{win_badge}{layout_badge}{alert_badge}'
 
-INDEX_BADGES = ('➊', '➋', '➌', '➍', '➎', '➏', '➐', '➑', '➒', '➓')
-BAR_BACKGROUND = as_rgb(0x191724)
+
+def tab_background(tab):
+    # Keep tab fills outside transparent_background_colors. Kitty composites
+    # cell backgrounds from that list, while it draws arrow glyphs as foreground.
+    return as_rgb(0xebbcba if tab.is_active else 0x2a273f)
+
 
 def draw_tab(draw_data, screen, tab, before, max_tab_length, index, is_last, extra_data):
-    bg = as_rgb(0xebbcba if tab.is_active else 0x26233a)
+    bg = tab_background(tab)
     fg = as_rgb(0x191724 if tab.is_active else 0xc4a7e7)
     content = get_tab_title(tab)
-    inner_pad = 4
-    if len(content) > 16:
-        content = content[:15].rstrip() + '…'
-    if max_tab_length > 0:
-        spacer_len = 0
-        overhead = 2 + (2 * inner_pad) + spacer_len
-        available = max_tab_length - overhead
-        if available <= 0: content = ''
-        elif len(content) > available: content = (content[:available-1] + '…') if available > 1 else content[:1]
-    # Arrow shape: notched left edge on first tab, pointed right edge on all tabs.
-    if index == 1:
-        screen.cursor.bg = bg; screen.cursor.fg = BAR_BACKGROUND; screen.cursor.bold = False
-        screen.draw('')
-    screen.cursor.bg = bg; screen.cursor.fg = fg; screen.cursor.bold = False
+    width = max(1, max_tab_length)
+    arrow = width >= 3
+    leading_notch = index == 1 and width >= 8
+    inner_pad = 1 if width >= 6 else 0
+    available = width - int(arrow) - int(leading_notch) - 2 * inner_pad
+    if wcswidth(content) > available:
+        content = truncate_line(content, available)
+    if leading_notch:
+        # Draw the colored part of the notch over the transparent bar.
+        screen.cursor.bg = 0
+        screen.cursor.fg = bg
+        screen.draw('🭨')
+    screen.cursor.bg = bg
+    screen.cursor.fg = fg
+    screen.cursor.bold = False
     screen.draw(f'{" " * inner_pad}{content}{" " * inner_pad}')
-    next_bg = BAR_BACKGROUND
-    if not is_last and extra_data.next_tab is not None:
-        next_bg = as_rgb(0xebbcba if extra_data.next_tab.is_active else 0x26233a)
-    screen.cursor.bg = next_bg; screen.cursor.fg = bg; screen.cursor.bold = False
-    screen.draw('')
-    screen.cursor.bg = BAR_BACKGROUND; screen.cursor.fg = BAR_BACKGROUND
+    if arrow:
+        next_tab = extra_data.next_tab
+        # An unset background inherits the tab bar's transparency.
+        screen.cursor.bg = 0 if next_tab is None else tab_background(next_tab)
+        screen.cursor.fg = bg
+        screen.draw('')
     return screen.cursor.x

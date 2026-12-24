@@ -28,14 +28,13 @@ EOF
     esac
 done
 
-if [[ -n "${SUDO_USER:-}" && "$SUDO_USER" != root ]]; then
-    TARGET_USER="$SUDO_USER"
-    TARGET_HOME="$(getent passwd "$TARGET_USER" | cut -d: -f6)"
-else
-    TARGET_USER="$(id -un)"
-    TARGET_HOME="${HOME:?HOME is not set}"
+if (( EUID == 0 )); then
+    echo "Run ./install.sh as your normal user. Package installation will request sudo." >&2
+    exit 1
 fi
-[[ -n "$TARGET_HOME" ]] || { echo "Could not find the home directory for $TARGET_USER." >&2; exit 1; }
+TARGET_USER="$(id -un)"
+TARGET_HOME="${HOME:?HOME is not set}"
+source "$SCRIPT_DIR/shell/install-state.sh"
 
 USER_BIN="$TARGET_HOME/.local/bin"
 BACKUP_DIR="$TARGET_HOME/.config/kitty-setup-backups/$TIMESTAMP"
@@ -64,46 +63,37 @@ confirm_action() {
     fi
 }
 
-as_user() {
-    if [[ $(id -u) -eq 0 && "$TARGET_USER" != root ]]; then
-        sudo -u "$TARGET_USER" -H env "HOME=$TARGET_HOME" "PATH=$USER_BIN:$PATH" "$@"
-    else
-        env "PATH=$USER_BIN:$PATH" "$@"
-    fi
-}
-
 as_root() {
-    if [[ $(id -u) -eq 0 ]]; then
-        "$@"
-    elif command -v sudo >/dev/null 2>&1; then
-        sudo "$@"
-    else
-        fail "Install sudo or run this script as root to install packages."
-    fi
+    command -v sudo >/dev/null || fail "Install sudo to allow package installation."
+    sudo "$@"
 }
 
 deploy() {
     local src="$1" dst="$2" mode="${3:-0644}"
     [[ -f "$src" ]] || return 0
 
-    as_user mkdir -p "$(dirname "$dst")"
+    mkdir -p "$(dirname "$dst")"
     if [[ -L "$dst" ]]; then
         warn "Keeping existing symlink: $dst"
         return 0
     fi
     if [[ -f "$dst" ]] && cmp -s "$src" "$dst"; then
         if [[ "$mode" == 0755 && ! -x "$dst" ]]; then
-            as_user chmod 0755 -- "$dst"
+            chmod 0755 -- "$dst"
         fi
         return 0
     fi
     if [[ -e "$dst" ]]; then
         local backup="$BACKUP_DIR/${dst#"$TARGET_HOME"/}"
-        as_user mkdir -p "$(dirname "$backup")"
-        as_user cp -a -- "$dst" "$backup"
+        mkdir -p "$(dirname "$backup")"
+        cp -a -- "$dst" "$backup"
         info "Backed up existing file to $backup"
     fi
-    as_user install -m "$mode" -- "$src" "$dst"
+    install -T -m "$mode" -- "$src" "$dst"
+    local record="$STATE_ROOT/files/${dst#"$TARGET_HOME"/}"
+    mkdir -p -- "$(dirname "$record")"
+    sha256sum < "$src" > "$record.new"
+    mv -T -- "$record.new" "$record"
 }
 
 # ── Detect distribution & package manager ────────────────────────────────────
@@ -153,7 +143,8 @@ if ! confirm_action "Proceed with setup for user '$TARGET_USER' using $PM?" true
     exit 0
 fi
 
-as_user mkdir -p "$USER_BIN"
+lock_install_state
+mkdir -p "$USER_BIN"
 export PATH="$USER_BIN:$PATH"
 
 info "Checking packages via $PM package manager"
@@ -182,11 +173,11 @@ if [[ "$PM" == "pacman" ]]; then
     if ! command -v cbonsai >/dev/null 2>&1; then
         if command -v yay >/dev/null 2>&1; then
             if confirm_action "Install optional cbonsai from AUR via yay?" true; then
-                as_user yay -S --needed --noconfirm cbonsai || warn "Could not install optional cbonsai from AUR."
+                yay -S --needed --noconfirm cbonsai || warn "Could not install optional cbonsai from AUR."
             fi
         elif command -v paru >/dev/null 2>&1; then
             if confirm_action "Install optional cbonsai from AUR via paru?" true; then
-                as_user paru -S --needed --noconfirm cbonsai || warn "Could not install optional cbonsai from AUR."
+                paru -S --needed --noconfirm cbonsai || warn "Could not install optional cbonsai from AUR."
             fi
         else
             warn "cbonsai is AUR-only. Install an AUR helper (yay/paru) or build it manually."
@@ -230,7 +221,7 @@ fi
 if ! command -v starship >/dev/null 2>&1 && [[ ! -x "$USER_BIN/starship" ]]; then
     if confirm_action "Install Starship prompt binary to $USER_BIN?" true; then
         info "Installing Starship"
-        as_user bash -c 'curl -fsSL https://starship.rs/install.sh | sh -s -- --bin-dir "$1" --yes' _ "$USER_BIN"
+        bash -c 'curl -fsSL https://starship.rs/install.sh | sh -s -- --bin-dir "$1" --yes' _ "$USER_BIN"
     fi
 fi
 
@@ -248,8 +239,8 @@ for plugin in "${plugins[@]}"; do
     url="${plugin#* }"
     plugin_dir="$TARGET_HOME/.zsh/$name"
     if [[ ! -d "$plugin_dir" ]]; then
-        as_user mkdir -p "$(dirname "$plugin_dir")"
-        as_user git clone --depth 1 "$url" "$plugin_dir" || warn "Could not download $name."
+        mkdir -p "$(dirname "$plugin_dir")"
+        git clone --depth 1 "$url" "$plugin_dir" || warn "Could not download $name."
     fi
 done
 
@@ -257,7 +248,7 @@ info "Installing Kitty, shell, and application configs"
 while IFS= read -r -d '' file; do
     rel="${file#"$SCRIPT_DIR/kitty/"}"
     deploy "$file" "$TARGET_HOME/.config/kitty/$rel"
-done < <(find "$SCRIPT_DIR/kitty" -type f ! -path '*/backup-*' -print0)
+done < <(find "$SCRIPT_DIR/kitty" -type f ! -path '*/backup-*' ! -path '*/__pycache__/*' -print0)
 
 if [[ -d "$SCRIPT_DIR/icons/Kaze-dark" ]]; then
     while IFS= read -r -d '' file; do
@@ -265,7 +256,7 @@ if [[ -d "$SCRIPT_DIR/icons/Kaze-dark" ]]; then
         deploy "$file" "$TARGET_HOME/.local/share/icons/Kaze-dark/$rel"
     done < <(find "$SCRIPT_DIR/icons/Kaze-dark" -type f -print0)
     if command -v kbuildsycoca6 >/dev/null 2>&1; then
-        as_user kbuildsycoca6 --noincremental >/dev/null 2>&1 || warn "Could not refresh KDE's icon cache."
+        kbuildsycoca6 --noincremental >/dev/null 2>&1 || warn "Could not refresh KDE's icon cache."
     fi
 fi
 
@@ -288,7 +279,7 @@ if [[ -d "$SCRIPT_DIR/bat" ]]; then
         deploy "$file" "$TARGET_HOME/.config/bat/$rel"
     done < <(find "$SCRIPT_DIR/bat" -type f -print0)
     if command -v bat >/dev/null 2>&1; then
-        as_user bat cache --build >/dev/null 2>&1 || warn "Could not rebuild bat theme cache."
+        bat cache --build >/dev/null 2>&1 || warn "Could not rebuild bat theme cache."
     fi
 fi
 deploy "$SCRIPT_DIR/.zshrc" "$TARGET_HOME/.zshrc"
@@ -306,8 +297,9 @@ if [[ -f "$SCRIPT_DIR/.gitconfig" ]]; then
     deploy "$SCRIPT_DIR/.gitconfig" "$git_include_target"
     if [[ -L "$user_gitconfig" ]]; then
         warn "Keeping existing symlink: $user_gitconfig (add [include] path = $git_include_path manually if needed)"
-    elif ! as_user git config --file "$user_gitconfig" --get-all include.path 2>/dev/null | grep -qxF "$git_include_path"; then
-        as_user git config --file "$user_gitconfig" --add include.path "$git_include_path"
+    elif ! git config --file "$user_gitconfig" --get-all include.path 2>/dev/null | grep -qxF "$git_include_path"; then
+        git config --file "$user_gitconfig" --add include.path "$git_include_path"
+        touch "$STATE_ROOT/git-include"
         info "Linked delta config in $user_gitconfig"
     fi
 fi
@@ -346,11 +338,7 @@ login_shell="$(getent passwd "$TARGET_USER" | cut -d: -f7)"
 if [[ -n "$zsh_path" && "$login_shell" != "$zsh_path" ]]; then
     if confirm_action "Set Zsh as default login shell for $TARGET_USER?" true; then
         info "Setting Zsh as the login shell"
-        if [[ $(id -u) -eq 0 ]]; then
-            chsh -s "$zsh_path" "$TARGET_USER"
-        else
-            chsh -s "$zsh_path"
-        fi
+        chsh -s "$zsh_path"
     fi
 fi
 

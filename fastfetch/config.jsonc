@@ -132,7 +132,7 @@
           "bar-monochrome"
         ]
       },
-      "format": "{capacity>3}%  {capacity-bar}  {status<14} {cycle-count>3} cyc                             {#38;2;196;167;231}│"
+      "format": "{capacity>4}  {capacity-bar}  {status<14} {cycle-count>3} cyc                             {#38;2;196;167;231}│"
     },
     {
       "type": "custom",

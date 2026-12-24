@@ -1,6 +1,6 @@
 # Kitty Setup
 
-A Rosé Pine terminal and CLI setup for Arch Linux and Fedora. It configures Kitty, Zsh, Starship, Neovim, Helix, btop, bat, and Fastfetch with a matching translucent theme. Kitty uses CaskaydiaCove Nerd Font Mono at 13 pt, 0.92 background opacity, and no blur.
+A Rosé Pine terminal and CLI setup for Arch Linux and Fedora. It configures Kitty, Zsh, Starship, Neovim, Helix, btop, bat, and Fastfetch with a matching Rosé Pine palette. Kitty uses JetBrainsMono Nerd Font Mono at 13 pt, 0.92 background opacity, and no blur.
 
 ## Preview
 
@@ -39,3 +39,5 @@ Restore the latest installer backup with:
 ```
 
 Remove unchanged setup files with `./uninstall.sh` and confirm when prompted.
+
+Uninstall uses the file records from installations made with this version. Files from earlier installations without a record are preserved.

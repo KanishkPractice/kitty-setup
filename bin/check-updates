@@ -1,47 +1,67 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
-if ! command -v pacman >/dev/null 2>&1; then
-    printf 'check-updates is available on Arch Linux only.\n' >&2
-    exit 2
-fi
-if ! command -v checkupdates >/dev/null 2>&1; then
-    printf 'Install pacman-contrib to enable the safe Arch update check.\n' >&2
-    exit 2
-fi
+case "${1:-}" in
+    "") counts_only=false ;;
+    --counts) counts_only=true ;;
+    *) echo "Usage: check-updates [--counts]" >&2; exit 2 ;;
+esac
 
-arch_updates=$(checkupdates 2>/dev/null || true)
-aur_updates=""
-if command -v yay >/dev/null 2>&1; then
-    aur_updates=$(yay -Qua 2>/dev/null || true)
-elif command -v paru >/dev/null 2>&1; then
-    aur_updates=$(paru -Qua 2>/dev/null || true)
-fi
-flatpak_updates=""
-if command -v flatpak >/dev/null 2>&1; then
-    flatpak_updates=$(flatpak remote-ls --updates --columns=application 2>/dev/null || true)
-fi
+declare -A counts=() details=()
+incomplete=0
 
-count_lines() {
-    if [[ -n "$1" ]]; then
-        printf '%s\n' "$1" | awk 'END { print NR }'
+query() {
+    local source=$1 output status
+    shift
+    if output=$("$@"); then
+        counts[$source]=0
+        if [[ -n "$output" ]]; then
+            counts[$source]=$(awk 'NF {n++} END {print n+0}' <<< "$output")
+            details[$source]=$output
+        fi
     else
-        printf '0\n'
+        status=$?
+        if [[ "$source" == Arch && $status == 2 ]]; then
+            counts[$source]=0
+        else
+            counts[$source]=unknown
+            incomplete=1
+            printf '%s update check failed (exit %d).\n' "$source" "$status" >&2
+        fi
     fi
 }
 
-arch_count=$(count_lines "$arch_updates")
-aur_count=$(count_lines "$aur_updates")
-flatpak_count=$(count_lines "$flatpak_updates")
-printf 'Pending updates: Arch %s · AUR %s · Flatpak %s\n' "$arch_count" "$aur_count" "$flatpak_count"
-if (( arch_count + aur_count + flatpak_count == 0 )); then
-    printf 'Your system is up to date.\n'
-    exit 0
+if command -v pacman >/dev/null && command -v checkupdates >/dev/null; then
+    query Arch checkupdates
+else
+    echo "Arch update checks require pacman and pacman-contrib." >&2
+    counts[Arch]=unknown
+    incomplete=1
 fi
-for pair in "Arch:$arch_updates" "AUR:$aur_updates" "Flatpak:$flatpak_updates"; do
-    label=${pair%%:*}
-    updates=${pair#*:}
-    [[ -n "$updates" ]] || continue
-    printf '\n%s updates\n' "$label"
-    printf '%s\n' "$updates" | sed 's/^/  /'
-done
+
+counts[AUR]=unavailable
+if command -v yay >/dev/null; then
+    query AUR yay -Qua
+elif command -v paru >/dev/null; then
+    query AUR paru -Qua
+fi
+counts[Flatpak]=unavailable
+if command -v flatpak >/dev/null; then
+    query Flatpak flatpak remote-ls --updates --columns=application
+fi
+
+if "$counts_only"; then
+    printf '%s %s %s\n' "${counts[Arch]}" "${counts[AUR]}" "${counts[Flatpak]}"
+else
+    printf 'Pending updates: Arch %s · AUR %s · Flatpak %s\n' "${counts[Arch]}" "${counts[AUR]}" "${counts[Flatpak]}"
+    for source in Arch AUR Flatpak; do
+        if [[ -n "${details[$source]:-}" ]]; then
+            printf '\n%s updates\n' "$source"
+            sed 's/^/  /' <<< "${details[$source]}"
+        fi
+    done
+    if (( ! incomplete && ${#details[@]} == 0 )); then
+        echo "No pending updates in the sources checked."
+    fi
+fi
+exit "$incomplete"
