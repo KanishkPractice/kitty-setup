@@ -30,6 +30,8 @@ ff --config ~/.config/fastfetch/config-minimal.jsonc  # logo only
 
 On Arch Linux, run `update` for the maintenance menu. Use `update --help` to see options, including `--full`, `--selective`, `--clean`, `--list`, `--mirrors`, and `--dry-run`.
 
+The dashboard shows animated progress and a summary of each step. Animations are enabled in interactive terminals; set `ANIMATIONS=false` in `~/.config/update-system.conf` to turn them off. `NO_COLOR=1` disables colors, and redirected output stays free of terminal control sequences. Use `update --full --dry-run --yes` to preview a full run.
+
 ## Restore or uninstall
 
 Restore the latest installer backup with:

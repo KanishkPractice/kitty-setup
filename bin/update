@@ -36,6 +36,7 @@ RUN_START_TS=""
 STEP_START_TS=""
 STEP_TOTAL=0
 STEP_CUR=0
+LAST_PROGRESS_STEP=0
 
 declare -a STEP_NAMES=()
 declare -a STEP_STATUSES=()
@@ -116,7 +117,7 @@ show_cursor_on_exit() { printf '%b' "${SHOW_CURSOR:-}"; }
 # Keep animation effects in interactive terminals only. Set ANIMATIONS=false in
 # update-system.conf to disable them.
 animations_enabled() {
-    [[ "${ANIMATIONS:-true}" == "true" && -t 1 ]]
+    [[ "${ANIMATIONS:-true}" == "true" && -t 1 && "${TERM:-dumb}" != dumb ]]
 }
 
 # Typewriter effect: prints text char by char
@@ -151,8 +152,11 @@ spin() {
         return $?
     fi
 
-    local i=0 w=0 c=0 start_ts elapsed rc pid
+    local i=0 w=0 c=0 start_ts elapsed rc pid cols label
     start_ts=$(date +%s)
+    cols=$(tput cols 2>/dev/null || printf '80')
+    [[ "$cols" =~ ^[0-9]+$ ]] || cols=80
+    label=$(truncate_text "$msg" "$((cols > 35 ? cols - 30 : 8))")
 
     printf '%b' "$HIDE_CURSOR"
     "$@" >>"$log_target" 2>&1 &
@@ -160,12 +164,12 @@ spin() {
 
     while kill -0 "$pid" 2>/dev/null; do
         elapsed=$(( $(date +%s) - start_ts ))
-        printf '%b  %b%s%b %b%s%b %b%s%b %b(%ss)%b' \
+        printf '%b  %b%s%b  %b%s%b  %b%s%b  %b%s%b' \
             "$CLEAR_LINE" \
             "${SPIN_COLORS[$c]}" "${SPIN_FRAMES[$i]}" "$NC" \
-            "$DIM" "$msg" "$NC" \
-            "${SPIN_COLORS[$c]}" "${BATTERY_FRAMES[$w]}" "$NC" \
-            "$SLATE" "$(printf '%3s' "$elapsed")" "$NC"
+            "$WHITE" "$label" "$NC" \
+            "${SPIN_COLORS[$c]}" "${SPIN_WAVES[$w]}" "$NC" \
+            "$SLATE" "$(format_duration "$elapsed")" "$NC"
         i=$(( (i + 1) % ${#SPIN_FRAMES[@]} ))
         w=$(( (w + 1) % ${#SPIN_WAVES[@]} ))
         (( i % 3 == 0 )) && c=$(( (c + 1) % ${#SPIN_COLORS[@]} ))
@@ -193,8 +197,12 @@ spin_live() {
     tmp_out=$(mktemp)
     TEMP_FILES+=("$tmp_out")
 
-    local i=0 w=0 c=0 start_ts elapsed last_line="" pid rc
+    local i=0 w=0 c=0 start_ts elapsed last_line="" pid rc cols label detail_width
     start_ts=$(date +%s)
+    cols=$(tput cols 2>/dev/null || printf '80')
+    [[ "$cols" =~ ^[0-9]+$ ]] || cols=80
+    label=$(truncate_text "$msg" "$((cols > 35 ? cols - 30 : 8))")
+    detail_width=$((cols > 10 ? cols - 7 : 3))
 
     printf '%b' "$HIDE_CURSOR"
     printf '\n\n\033[2A'
@@ -203,15 +211,16 @@ spin_live() {
 
     while kill -0 "$pid" 2>/dev/null; do
         elapsed=$(( $(date +%s) - start_ts ))
-        last_line=$(tr '\r' '\n' < "$tmp_out" 2>/dev/null | sed '/^[[:space:]]*$/d' | tail -n1 | sed 's/\x1b\[[0-9;]*m//g' | cut -c1-52)
-        printf '%b  %b%s%b %b%s%b %b%s%b %b(%ss)%b\n' \
+        last_line=$(tail -c 4096 "$tmp_out" 2>/dev/null | tr '\r' '\n' | sed '/^[[:space:]]*$/d' | tail -n1 | sed 's/\x1b\[[0-9;]*[[:alpha:]]//g')
+        last_line=$(truncate_text "${last_line:-Waiting for output…}" "$detail_width")
+        printf '%b  %b%s%b  %b%s%b  %b%s%b  %b%s%b\n' \
             "$CLEAR_LINE" \
             "${SPIN_COLORS[$c]}" "${SPIN_FRAMES[$i]}" "$NC" \
-            "$DIM" "$msg" "$NC" \
-            "${SPIN_COLORS[$c]}" "${BATTERY_FRAMES[$w]}" "$NC" \
-            "$SLATE" "$(printf '%3s' "$elapsed")" "$NC"
-        printf '%b  %b└─%b %b%s%b\n' \
-            "$CLEAR_LINE" "$RULE_CLR" "$NC" "$SLATE" "${last_line:-running...}" "$NC"
+            "$WHITE" "$label" "$NC" \
+            "${SPIN_COLORS[$c]}" "${SPIN_WAVES[$w]}" "$NC" \
+            "$SLATE" "$(format_duration "$elapsed")" "$NC"
+        printf '%b  %b╰─%b %b%s%b\n' \
+            "$CLEAR_LINE" "$RULE_CLR" "$NC" "$SLATE" "$last_line" "$NC"
         printf '\033[2A'
         i=$(( (i + 1) % ${#SPIN_FRAMES[@]} ))
         w=$(( (w + 1) % ${#SPIN_WAVES[@]} ))
@@ -413,6 +422,30 @@ animate_gradient_rule() {
 # Animated completion banner
 celebrate_done() {
     local msg="$1"
+    local status
+    for status in "${STEP_STATUSES[@]}"; do
+        if [[ "$status" == fail ]]; then
+            echo ""
+            err "Finished with errors. Review the summary and log above."
+            echo ""
+            return 1
+        fi
+    done
+    for status in "${STEP_STATUSES[@]}"; do
+        if [[ "$status" == warn ]]; then
+            echo ""
+            if [ "$DRY_RUN" = true ]; then
+                warn "Dry run complete with warnings. No update steps were applied."
+            else
+                warn "Finished with warnings. Review the summary and log above."
+            fi
+            echo ""
+            return 0
+        fi
+    done
+    if [ "$DRY_RUN" = true ]; then
+        msg="Dry run complete. No update steps were applied."
+    fi
     echo ""
     if animations_enabled && [ -n "$ACCENT" ]; then
         local k
@@ -556,6 +589,7 @@ init_logging() {
     STEP_TIMES=()
     STEP_TOTAL=0
     STEP_CUR=0
+    LAST_PROGRESS_STEP=0
     STEP_START_TS=""
     FLATPAK_CLEANED=false
     RUN_START_TS=$(date +%s)
@@ -627,8 +661,10 @@ print_header() {
     if [ "$DRY_RUN" = true ]; then mode="Dry run · $helper"; fi
     echo ""
     box_top "$ACCENT"
-    box_line_split " ${BOLD}${WHITE}System maintenance${NC}" "${LAVENDER}$mode${NC} " "$ACCENT"
-    box_columns " Last upgrade  $last_sync" " Root free  ${root_free:-unknown}" "$ACCENT"
+    box_line_split " ${ACCENT}󰣇${NC}  ${BOLD}${WHITE}SYSTEM MAINTENANCE${NC}" "${LAVENDER}● ${mode}${NC} " "$ACCENT"
+    box_line "    ${SLATE}A single place for updates, cleanup and system health${NC}" "$ACCENT"
+    box_mid "$ACCENT"
+    box_columns " ${SLATE}LAST UPGRADE${NC}  $last_sync" " ${SLATE}ROOT FREE${NC}  ${root_free:-unknown}" "$ACCENT"
     box_bottom "$ACCENT"
 }
 
@@ -660,8 +696,9 @@ section() {
     local title_style="${BOLD}${WHITE}"
     local total_pct=0 prev_pct=0
     if [ "$has_bar" = true ]; then
-        total_pct=$(( STEP_CUR * 100 / STEP_TOTAL ))
-        prev_pct=$(( (STEP_CUR - 1) * 100 / STEP_TOTAL ))
+        # The current step has started, but has not completed yet.
+        total_pct=$(( (STEP_CUR - 1) * 100 / STEP_TOTAL ))
+        prev_pct=$(( STEP_CUR > 1 ? (STEP_CUR - 2) * 100 / STEP_TOTAL : 0 ))
     fi
 
     local did_anim=false
@@ -705,6 +742,10 @@ section() {
         printf '\n'
     fi
     animate_gradient_rule "$RULE_W" "─"
+    if (( STEP_TOTAL > 0 )); then
+        printf '  %b●%b %bIN PROGRESS%b  %bStep %d of %d · %d%% completed%b\n' \
+            "$section_color" "$NC" "$section_color" "$NC" "$SLATE" "$STEP_CUR" "$STEP_TOTAL" "$total_pct" "$NC"
+    fi
     log_line "SECTION: $1"
 }
 
@@ -749,11 +790,11 @@ record_step() {
     STEP_STATUSES+=("$status") # ok | warn | fail | skip
     STEP_TIMES+=("$dur")
 
-    local done=${#STEP_NAMES[@]} total=${STEP_TOTAL:-0} pct progress status_icon status_color
-    (( total < done )) && total=$done
+    # Some skipped components have no section and are not included in STEP_TOTAL.
+    local done=${STEP_CUR:-0} total=${STEP_TOTAL:-0} pct progress status_icon status_color
+    (( done > total )) && done=$total
     (( total <= 0 )) && total=1
     pct=$(( done * 100 / total ))
-    progress=$(segmented_progress "$pct" 24)
     case "$status" in
         ok)   status_icon="✔"; status_color="$MINT" ;;
         warn) status_icon="⚠"; status_color="$PEACH" ;;
@@ -761,9 +802,26 @@ record_step() {
         skip) status_icon="–"; status_color="$SLATE" ;;
         *)    status_icon="•"; status_color="$ACCENT" ;;
     esac
-    printf '  %b%s%b %-22s %s %b%d/%d complete%b\n' \
+    if animations_enabled && (( done > LAST_PROGRESS_STEP )); then
+        local frame animated_pct start_pct
+        start_pct=$(( (done - 1) * 100 / total ))
+        LAST_PROGRESS_STEP=$done
+        for (( frame=1; frame<=4; frame++ )); do
+            animated_pct=$(( start_pct + (pct - start_pct) * frame / 4 ))
+            progress=$(segmented_progress "$animated_pct" 24 "$frame")
+            printf '\r\033[2K  %b%s%b %-22s %s %b%d/%d · %s%b' \
+                "$status_color" "$status_icon" "$NC" "$(truncate_text "$name" 22)" \
+                "$progress" "$SLATE" "$done" "$total" "$dur" "$NC"
+            sleep 0.025
+        done
+        printf '\n'
+        return
+    fi
+    LAST_PROGRESS_STEP=$done
+    progress=$(segmented_progress "$pct" 24)
+    printf '  %b%s%b %-22s %s %b%d/%d · %s%b\n' \
         "$status_color" "$status_icon" "$NC" "$(truncate_text "$name" 22)" \
-        "$progress" "$SLATE" "$done" "$total" "$NC"
+        "$progress" "$SLATE" "$done" "$total" "$dur" "$NC"
 }
 
 ask_yes_no() {
@@ -1416,18 +1474,23 @@ do_audit() {
 
     # Check for failed systemd services (system & user)
     local failed_services
-    failed_services=$(systemctl --failed --no-legend 2>/dev/null || true)
-    if [ -n "$failed_services" ]; then
+    if ! failed_services=$(systemctl --failed --no-legend 2>/dev/null); then
+        warn "Could not check system-level systemd units."
+        audit_warn=true
+    elif [ -n "$failed_services" ]; then
         warn "Some system-level systemd services are in a failed state:"
         echo "$failed_services" | sed 's/^/    /'
+        info "Inspect with: systemctl --failed"
         audit_warn=true
     else
         success "All system-level systemd services are healthy."
     fi
 
     local failed_user_services
-    failed_user_services=$(systemctl --user --failed --no-legend 2>/dev/null || true)
-    if [ -n "$failed_user_services" ]; then
+    if ! failed_user_services=$(systemctl --user --failed --no-legend 2>/dev/null); then
+        warn "Could not check user-level systemd units."
+        audit_warn=true
+    elif [ -n "$failed_user_services" ]; then
         warn "Some user-level systemd services are in a failed state:"
         echo "$failed_user_services" | sed 's/^/    /'
         audit_warn=true
@@ -1454,12 +1517,12 @@ do_audit() {
     if [ ! -d "/usr/lib/modules/${running_kernel}" ]; then
         echo ""
         box_top "$PEACH"
-        box_line_split " ${PEACH}󰝰${NC}  ${BOLD}${PEACH}Kernel Update Detected${NC}" "${ROSE}${BOLD}REBOOT RECOMMENDED${NC}" "$PEACH"
+        box_line_split " ${PEACH}󰝰${NC}  ${BOLD}${PEACH}Running Kernel${NC}" "${ROSE}${BOLD}REBOOT RECOMMENDED${NC}" "$PEACH"
         box_mid "$PEACH"
         box_line " ${DIM}Running kernel${NC}  ${BOLD}${WHITE}${running_kernel}${NC}" "$PEACH"
-        box_line " ${DIM}was replaced by a newer version. Reboot when convenient.${NC}" "$PEACH"
+        box_line " ${DIM}has no installed modules. Reboot when convenient.${NC}" "$PEACH"
         box_bottom "$PEACH"
-        log_line "REBOOT NEEDED: running kernel ${running_kernel} replaced"
+        log_line "REBOOT RECOMMENDED: modules for running kernel ${running_kernel} not found"
         audit_warn=true
 
         # Never auto-reboot, even with -y
@@ -1498,7 +1561,16 @@ print_summary() {
     chips="${MINT}${BOLD}✔ ${ok_cnt}${NC}  ${PEACH}${BOLD}⚠ ${warn_cnt}${NC}  ${ROSE}${BOLD}✖ ${fail_cnt}${NC}  ${SLATE}${BOLD}– ${skip_cnt}${NC}"
 
     box_top "$ACCENT"
-    box_line_split " ${ACCENT}󰄬${NC}  ${BOLD}${WHITE}Run Summary${NC}" "$chips" "$ACCENT"
+    box_line_split " ${ACCENT}󰄬${NC}  ${BOLD}${WHITE}RUN SUMMARY${NC}" "$chips" "$ACCENT"
+    if (( fail_cnt > 0 )); then
+        box_line "    ${ROSE}Action needed${NC}  ${DIM}One or more steps failed · review the log${NC}" "$ACCENT"
+    elif (( warn_cnt > 0 )); then
+        box_line "    ${PEACH}Review recommended${NC}  ${DIM}Some checks need attention${NC}" "$ACCENT"
+    elif [ "$DRY_RUN" = true ]; then
+        box_line "    ${ACCENT}Preview complete${NC}  ${DIM}No update steps were applied${NC}" "$ACCENT"
+    else
+        box_line "    ${MINT}All clear${NC}  ${DIM}Maintenance steps finished${NC}" "$ACCENT"
+    fi
     box_mid "$ACCENT"
     box_line "    ${DIM}$(printf '%-34s %7s  %-6s' 'Step' 'Time' 'Result')${NC}" "$ACCENT"
 
@@ -1823,12 +1895,12 @@ case "$ACTION" in
     full)
         acquire_lock
         run_full_update
-        exit 0
+        exit $?
         ;;
     selective)
         acquire_lock
         run_selective_update
-        exit 0
+        exit $?
         ;;
     clean)
         acquire_lock
@@ -1959,11 +2031,11 @@ while true; do
     case "$choice" in
         1)
             run_full_update
-            break
+            exit $?
             ;;
         2)
             run_selective_update
-            break
+            exit $?
             ;;
         3)
             print_header
