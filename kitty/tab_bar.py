@@ -144,12 +144,15 @@ def resolve_app_and_label(exe_lower, cmdline, raw_title, cwd):
             icon = ICON_MAP.get(tool, ICON_MAP.get(app, '󰆍'))
             return icon, tool
 
+    if app in AGENT_TOOLS:
+        return ICON_MAP[app], app
+
     title_lower = raw_title.lower()
-    if 'codex' in exe_lower or 'codex' in title_lower or 'dangerously-skip-permissions' in title_lower:
-        return ICON_MAP['codex'], 'codex'
     for agent in AGENT_TOOLS:
-        if agent in title_lower:
+        if agent in exe_lower or re.search(rf'\b{agent}\b', title_lower):
             return ICON_MAP[agent], agent
+    if 'dangerously-skip-permissions' in title_lower:
+        return ICON_MAP['codex'], 'codex'
 
     if app in ('ssh', 'mosh'):
         target = extract_ssh_target(unwrapped[1:])
