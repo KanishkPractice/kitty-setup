@@ -610,7 +610,7 @@ alias check-tools='install-tools'
 if [[ -o interactive ]] && [[ -t 1 ]] && [[ "$TERM" != "dumb" ]] && command -v fastfetch >/dev/null 2>&1; then
     # Skip running inside tmux sessions to avoid cluttering split panes
     if [[ -z "$TMUX" ]]; then
-        _kitty_setup_fastfetch
+        typeset -f _kitty_setup_fastfetch_startup >/dev/null && _kitty_setup_fastfetch_startup
     fi
 fi
 # Added by Antigravity CLI installer

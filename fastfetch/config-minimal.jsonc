@@ -1,24 +1,40 @@
 {
   "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
   "logo": {
-    "type": "file",
-    "source": "$HOME/.config/fastfetch/arch.txt",
-    "padding": {
-      "top": 0,
-      "left": 3,
-      "right": 3
-    },
+    "type": "none"
+  },
+  "display": {
+    "separator": "  ",
     "color": {
-      "1": "#c4a7e7",
-      "2": "#c8a7df",
-      "3": "#cca9d8",
-      "4": "#d2aad0",
-      "5": "#c4a7e7",
-      "6": "#d9adc8",
-      "7": "#e0b0bf",
-      "8": "#e7b7b5",
-      "9": "#ebbcba"
+      "keys": "#9ccfd8",
+      "title": "#ebbcba"
+    },
+    "key": {
+      "width": 15
+    },
+    "bar": {
+      "width": 10
+    },
+    "percent": {
+      "type": [
+        "bar",
+        "num"
+      ]
     }
   },
-  "modules": []
+  "modules": [
+    {
+      "type": "os",
+      "key": "OS"
+    },
+    {
+      "type": "uptime",
+      "key": "Uptime"
+    },
+    {
+      "type": "memory",
+      "key": "Memory"
+    },
+    "break"
+  ]
 }

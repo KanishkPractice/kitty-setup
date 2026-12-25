@@ -49,50 +49,21 @@ _kitty_setup_fastfetch() {
         return
     fi
 
-    local _kitty_setup_cols _kitty_setup_ff_cmd _kitty_setup_ff_output _kitty_setup_ff_line
-    _kitty_setup_cols=$(stty size 2>/dev/null | awk '{print $2}')
-    [ -n "$_kitty_setup_cols" ] || _kitty_setup_cols=$(tput cols 2>/dev/null)
+    local _kitty_setup_cols _kitty_setup_profile _kitty_setup_dir
+    _kitty_setup_cols=${COLUMNS:-80}
     case "$_kitty_setup_cols" in
-        ''|*[!0-9]*) _kitty_setup_cols=${COLUMNS:-0} ;;
+        ''|*[!0-9]*) _kitty_setup_cols=80 ;;
     esac
-    case "$_kitty_setup_cols" in
-        ''|*[!0-9]*) _kitty_setup_cols=0 ;;
-    esac
-
-    if [ "$_kitty_setup_cols" -ge 136 ]; then
-        _kitty_setup_ff_cmd='fastfetch'
-    elif [ "$_kitty_setup_cols" -ge 89 ]; then
-        _kitty_setup_ff_cmd='fastfetch --logo none'
-    elif [ "$_kitty_setup_cols" -ge 68 ]; then
-        _kitty_setup_ff_cmd='fastfetch --config "$HOME/.config/fastfetch/config-compact.jsonc"'
+    _kitty_setup_dir="${XDG_CONFIG_HOME:-$HOME/.config}/fastfetch"
+    if [ "$_kitty_setup_cols" -ge 110 ]; then
+        _kitty_setup_profile=config.jsonc
+    elif [ "$_kitty_setup_cols" -ge 60 ]; then
+        _kitty_setup_profile=config-compact.jsonc
     else
-        _kitty_setup_ff_cmd='fastfetch --config "$HOME/.config/fastfetch/config-minimal.jsonc"'
+        _kitty_setup_profile=config-minimal.jsonc
     fi
+    command fastfetch --config "$_kitty_setup_dir/$_kitty_setup_profile"
 
-    if command -v script >/dev/null 2>&1; then
-        _kitty_setup_ff_output=$(script -qefc "$_kitty_setup_ff_cmd" /dev/null 2>/dev/null)
-        while IFS= read -r _kitty_setup_ff_line; do
-            printf '%s\n' "$_kitty_setup_ff_line"
-            sleep 0.01
-        done <<EOF
-$_kitty_setup_ff_output
-EOF
-    else
-        case "$_kitty_setup_cols" in
-            '') command fastfetch ;;
-            *)
-                if [ "$_kitty_setup_cols" -ge 136 ]; then
-                    command fastfetch
-                elif [ "$_kitty_setup_cols" -ge 89 ]; then
-                    command fastfetch --logo none
-                elif [ "$_kitty_setup_cols" -ge 68 ]; then
-                    command fastfetch --config "$HOME/.config/fastfetch/config-compact.jsonc"
-                else
-                    command fastfetch --config "$HOME/.config/fastfetch/config-minimal.jsonc"
-                fi
-                ;;
-        esac
-    fi
 }
 
 alias ff='_kitty_setup_fastfetch'
@@ -141,3 +112,12 @@ alias scs='systemctl status'
 alias scu='systemctl --user'
 alias jc='journalctl -xe'
 alias cmatrix='cmatrix -C green'
+
+# A short greeting, once per shell; sourcing the rc file does not repeat it.
+_kitty_setup_fastfetch_startup() {
+    [ "${KITTY_SETUP_FASTFETCH:-1}" != 0 ] || return 0
+    [ "${_KITTY_SETUP_FETCH_SHOWN:-0}" != 1 ] || return 0
+    command -v fastfetch >/dev/null 2>&1 || return 0
+    _KITTY_SETUP_FETCH_SHOWN=1
+    _kitty_setup_fastfetch
+}

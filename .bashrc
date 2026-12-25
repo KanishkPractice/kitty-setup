@@ -415,7 +415,7 @@ fi
 # ── Smart Auto-run Fastfetch on Shell Launch ──
 if [[ $- == *i* ]] && [[ -t 1 ]] && [[ "$TERM" != "dumb" ]] && command -v fastfetch >/dev/null 2>&1; then
     if [[ -z "$TMUX" ]]; then
-        _kitty_setup_fastfetch
+        typeset -f _kitty_setup_fastfetch_startup >/dev/null && _kitty_setup_fastfetch_startup
     fi
 fi
 # Generated for envman. Do not edit.

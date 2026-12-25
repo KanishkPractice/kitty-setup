@@ -1,6 +1,6 @@
 # Kitty Setup
 
-A Rosé Pine terminal and CLI setup for Arch Linux and Fedora. It configures Kitty, Zsh, Starship, Neovim, Helix, btop, bat, and Fastfetch with a matching Rosé Pine palette. Kitty uses JetBrainsMono Nerd Font Mono at 13 pt, 0.92 background opacity, and no blur.
+A Rosé Pine terminal and CLI setup for Arch Linux and Fedora. It configures Kitty, Zsh, Starship, Neovim, Helix, btop, bat, and Fastfetch with a matching Rosé Pine palette. Kitty uses JetBrainsMono Nerd Font Mono at 13 pt, 0.98 background opacity, and no blur.
 
 ## Preview
 
@@ -18,12 +18,14 @@ The installer checks for Arch Linux or Fedora, asks before installing packages o
 
 ## Fastfetch
 
-The `ff` command chooses a layout that fits the current terminal width: the full logo dashboard at 136 columns or wider, a full dashboard without the logo from 89 columns, the compact dashboard from 68 columns, and a logo-only view below that. You can also select a profile directly:
+The `ff` command chooses a Rosé Pine layout for the terminal width: the original gradient Arch logo and grouped system, hardware and workspace details at 110 columns, a compact view from 60 columns, and a minimal view below that. Rendering is immediate, with no artificial startup delay.
+
+Bash and Zsh show the same responsive layout as `ff` on startup, once per shell (except inside tmux). Set `KITTY_SETUP_FASTFETCH=0` before sourcing your shell configuration to disable it. `fastfetch` still accepts its usual options; `ff` accepts explicit options too:
 
 ```sh
 ff --config ~/.config/fastfetch/config.jsonc          # full dashboard
-ff --config ~/.config/fastfetch/config-compact.jsonc  # compact dashboard
-ff --config ~/.config/fastfetch/config-minimal.jsonc  # logo only
+ff --config ~/.config/fastfetch/config-compact.jsonc  # compact view
+ff --config ~/.config/fastfetch/config-minimal.jsonc  # minimal view
 ```
 
 ## System updates

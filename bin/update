@@ -54,7 +54,7 @@ YELLOW='\033[1;33m'
 RED='\033[0;31m'
 MAGENTA='\033[0;35m'
 BLUE='\033[0;34m'
-WHITE='\033[1;37m'
+WHITE='\033[1;38;2;224;222;244m'
 NC='\033[0m' # No Color
 HIDE_CURSOR='\033[?25l'
 SHOW_CURSOR='\033[?25h'
@@ -63,8 +63,8 @@ CLEAR_LINE='\033[2K\r'
 # 24-bit Rosé Pine palette (matches kitty/theme.conf)
 ACCENT='\033[38;2;196;167;231m'
 ACCENT_BG='\033[48;2;196;167;231m'
-AQUA='\033[38;2;196;167;231m'
-AQUA_BG='\033[48;2;196;167;231m'
+AQUA='\033[38;2;156;207;216m'
+AQUA_BG='\033[48;2;156;207;216m'
 MINT='\033[38;2;235;188;186m'
 LAVENDER='\033[38;2;196;167;231m'
 PEACH='\033[38;2;246;193;119m'
@@ -661,8 +661,8 @@ print_header() {
     if [ "$DRY_RUN" = true ]; then mode="Dry run · $helper"; fi
     echo ""
     box_top "$ACCENT"
-    box_line_split " ${ACCENT}󰣇${NC}  ${BOLD}${WHITE}SYSTEM MAINTENANCE${NC}" "${LAVENDER}● ${mode}${NC} " "$ACCENT"
-    box_line "    ${SLATE}A single place for updates, cleanup and system health${NC}" "$ACCENT"
+    box_line_split " ${ACCENT}󰣇${NC}  ${BOLD}${WHITE}UPDATE / SYSTEM CARE${NC}" "${AQUA}● ${mode}${NC} " "$ACCENT"
+    box_line "    ${SLATE}Packages  ·  Toolchains  ·  Cleanup  ·  Health${NC}" "$ACCENT"
     box_mid "$ACCENT"
     box_columns " ${SLATE}LAST UPGRADE${NC}  $last_sync" " ${SLATE}ROOT FREE${NC}  ${root_free:-unknown}" "$ACCENT"
     box_bottom "$ACCENT"
