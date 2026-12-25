@@ -28,6 +28,20 @@ ff --config ~/.config/fastfetch/config-compact.jsonc  # compact view
 ff --config ~/.config/fastfetch/config-minimal.jsonc  # minimal view
 ```
 
+## AMD GPU monitor
+
+On Arch, the installer includes `amdgpu_top`. Run `amdgpu_top` to monitor AMD
+GPU activity, memory, processes, and sensors, or `amdgpu_top --smi` for a compact
+view. The launcher in `bin/amdgpu_top` is installed to `~/.local/bin` and defaults
+to `--dark`, avoiding the application's default white background. Restart the
+monitor after installing the launcher. Explicit `--light` and `--dark` options
+are preserved.
+
+Version 0.11.5 hardcodes its TUI palette; dark mode uses gray and teal and does
+not fully inherit Kitty's Rosé Pine colors. Press `T` inside the full TUI to
+toggle light/dark mode. On Fedora, install the system binary separately if
+available; the launcher expects `/usr/bin/amdgpu_top`.
+
 ## System updates
 
 On Arch Linux, run `update` for the maintenance menu. Use `update --help` to see options, including `--full`, `--selective`, `--clean`, `--list`, `--mirrors`, and `--dry-run`.

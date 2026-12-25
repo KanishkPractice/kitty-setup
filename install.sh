@@ -149,7 +149,7 @@ export PATH="$USER_BIN:$PATH"
 
 info "Checking packages via $PM package manager"
 if [[ "$PM" == "pacman" ]]; then
-    packages=(kitty zsh fzf zoxide fontconfig curl git bat eza ripgrep fd btop tealdeer git-delta cmatrix neovim helix gcc make tar unzip fastfetch tmux lazygit starship ttf-jetbrains-mono-nerd pacman-contrib grc onefetch lolcat python)
+    packages=(kitty zsh fzf zoxide fontconfig curl git bat eza ripgrep fd btop amdgpu_top tealdeer git-delta cmatrix neovim helix gcc make tar unzip fastfetch tmux lazygit starship ttf-jetbrains-mono-nerd pacman-contrib grc onefetch lolcat python)
     missing_packages=()
     for pkg in "${packages[@]}"; do
         if ! pacman -Q "$pkg" >/dev/null 2>&1; then

@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# The packaged TUI defaults to light mode and does not read Kitty's theme.
+# Preserve explicit theme choices and pass every other option through unchanged.
+set -euo pipefail
+
+if [[ ! -x /usr/bin/amdgpu_top ]]; then
+    printf '%s\n' 'amdgpu_top is not installed. On Arch: sudo pacman -S amdgpu_top' >&2
+    exit 127
+fi
+
+for arg in "$@"; do
+    case "$arg" in
+        --dark|--dark-mode|--light|--light-mode)
+            exec /usr/bin/amdgpu_top "$@"
+            ;;
+    esac
+done
+
+exec /usr/bin/amdgpu_top --dark "$@"
