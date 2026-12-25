@@ -45,3 +45,9 @@ Restore the latest installer backup with:
 Remove unchanged setup files with `./uninstall.sh` and confirm when prompted.
 
 Uninstall uses the file records from installations made with this version. Files from earlier installations without a record are preserved.
+
+## Dolphin folder and file icons
+
+The installer includes **Kaze-WhiteSur**, combining WhiteSur’s macOS-style folders and file-type icons with existing Kaze-dark app icons. Select **Kaze-WhiteSur** in KDE System Settings → Colors & Themes → Icons after installation. The installer does not switch your active icon theme. This selection also affects other applications using the desktop icon theme.
+
+See [theme source and license details](icons/Kaze-WhiteSur/README.md).

@@ -250,14 +250,15 @@ while IFS= read -r -d '' file; do
     deploy "$file" "$TARGET_HOME/.config/kitty/$rel"
 done < <(find "$SCRIPT_DIR/kitty" -type f ! -path '*/backup-*' ! -path '*/__pycache__/*' -print0)
 
-if [[ -d "$SCRIPT_DIR/icons/Kaze-dark" ]]; then
+for icon_theme in Kaze-dark Kaze-WhiteSur; do
+    [[ -d "$SCRIPT_DIR/icons/$icon_theme" ]] || continue
     while IFS= read -r -d '' file; do
-        rel="${file#"$SCRIPT_DIR/icons/Kaze-dark/"}"
-        deploy "$file" "$TARGET_HOME/.local/share/icons/Kaze-dark/$rel"
-    done < <(find "$SCRIPT_DIR/icons/Kaze-dark" -type f -print0)
-    if command -v kbuildsycoca6 >/dev/null 2>&1; then
-        kbuildsycoca6 --noincremental >/dev/null 2>&1 || warn "Could not refresh KDE's icon cache."
-    fi
+        rel="${file#"$SCRIPT_DIR/icons/$icon_theme/"}"
+        deploy "$file" "$TARGET_HOME/.local/share/icons/$icon_theme/$rel"
+    done < <(find "$SCRIPT_DIR/icons/$icon_theme" -type f -print0)
+done
+if command -v kbuildsycoca6 >/dev/null 2>&1; then
+    kbuildsycoca6 --noincremental >/dev/null 2>&1 || warn "Could not refresh KDE's icon cache."
 fi
 
 for file in "$SCRIPT_DIR"/bin/*; do
